@@ -58,6 +58,16 @@ svg { width: 100%; display: block; }
 .globe-wrap { position: relative; background: #000; border: 1px solid var(--line); border-radius: 0.7143rem; overflow: hidden; height: clamp(16rem, 62vh, 60rem); margin: 0.4286rem 0 0.7143rem; }
 #profile { width: 100%; height: clamp(7rem, 15vh, 16rem); }
 .globe-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* the 3D test stand: the same framed canvas as the globe, with a view bar at the bottom and a part label on click */
+.stand-wrap { height: clamp(18rem, 70vh, 64rem); cursor: grab; touch-action: none; } .stand-wrap:active { cursor: grabbing; } .stand-wrap.nogl::after { content: '3D needs WebGL, which this browser has turned off'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font: 400 1rem var(--body); }
+.st-bar { position: absolute; left: 0.8571rem; right: 0.8571rem; bottom: 0.7143rem; display: flex; flex-wrap: wrap; gap: 0.5rem 0.7143rem; align-items: center; pointer-events: none; }
+.st-bar > * { pointer-events: auto; } .st-bar .seg { display: inline-flex; border: 1px solid #ffffff44; border-radius: 0.5rem; overflow: hidden; background: #0008; backdrop-filter: blur(6px); }
+.st-bar button { font: 500 0.8571rem var(--display); letter-spacing: 0.04em; color: #e6e9ee; background: transparent; border: 0; padding: 0.4286rem 0.7857rem; cursor: pointer; }
+.st-bar .seg button + button { border-left: 1px solid #ffffff33; } .st-bar button[aria-pressed="true"] { background: var(--accent); color: #0c0f16; } .st-bar button:disabled { opacity: 0.35; cursor: default; }
+.st-bar .one { border: 1px solid #ffffff44; border-radius: 0.5rem; background: #0008; backdrop-filter: blur(6px); } .st-bar .hint { margin-left: auto; font: 400 0.7857rem var(--body); color: #c9d0dc; text-shadow: 0 1px 4px #000; }
+.st-pick { position: absolute; left: 0.8571rem; top: 4.2rem; max-width: 24rem; background: #0a0d14d9; border: 1px solid #ffffff33; border-radius: 0.5714rem; padding: 0.5714rem 0.7857rem; pointer-events: none; backdrop-filter: blur(6px); }
+.st-pick b { display: block; font: 600 0.9286rem var(--display); color: #ffb347; margin-bottom: 0.2143rem; } .st-pick span { font: 400 0.8214rem/1.4 var(--body); color: #e6e9ee; }
+@media (max-width: 1100px) { .stand-wrap { height: auto; aspect-ratio: 4 / 3; } .st-bar .hint { display: none; } }
 #globeHud { pointer-events: none; }
 .globe-wrap .cap { position: absolute; right: 0.8571rem; top: 0.7143rem; text-align: right; max-width: 34%; font: 500 0.7857rem var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); pointer-events: none; }
 .globe-wrap .ttl { position: absolute; left: 0.8571rem; top: 0.7143rem; font: 500 1.071rem var(--display); color: #fff; pointer-events: none; text-shadow: 0 2px 0.5714rem #000; } .globe-wrap .ttl small { display: block; font: 400 0.8571rem var(--body); color: #c9d0dc; }
@@ -194,6 +204,16 @@ figure.has-il.wide { grid-template-columns: 1fr; } figure.has-il.wide .illus { a
     </div>
     <div class="src"><span class="k">Learn more</span>click the cutaway or the photograph for a closer look · <a href="https://www.grc.nasa.gov/www/k-12/rocket/rktthsum.html" target="_blank" rel="noopener">NASA: rocket thrust</a> · <a href="https://www.grc.nasa.gov/www/k-12/rocket/nozzle.html" target="_blank" rel="noopener">NASA: nozzle design</a> · <a href="https://en.wikipedia.org/wiki/Electric-pump-fed_engine" target="_blank" rel="noopener">electric-pump engines</a> · <a class="yt" href="https://www.youtube.com/watch?v=LbH1ZDImaI8" target="_blank" rel="noopener">Everyday Astronaut on engine cycles (YouTube)</a></div>
   </section>
+<section class="panel" id="standPanel">
+    <h2>On the stand</h2>
+    <div class="globe-wrap stand-wrap" id="standWrap"><canvas id="stand3d"></canvas>
+      <div class="ttl" id="standTtl">Bighorn class <small>the designed engine on a desert test stand</small></div>
+      <div class="cap">drag to turn · wheel or pinch to zoom · click a part</div>
+      <div class="st-pick" id="standPick" hidden></div>
+      <div class="st-bar"><div class="seg" id="standView" role="group" aria-label="view"><button data-v="whole" aria-pressed="true">Assembled</button><button data-v="cut" aria-pressed="false">Cutaway</button><button data-v="exploded" aria-pressed="false">Exploded</button></div><button class="one" id="standFire" aria-pressed="false">Hot fire</button><button class="one" id="standReset">Reset view</button><span class="hint">the vehicle follows the sliders: class, thrust, expansion, cycle and propellant</span></div>
+    </div>
+    <div class="src"><span class="k">What this is</span>the vehicle of the chosen class built around the engine you designed, held down on an illustrative desert test stand after the pads at Mojave and LEAP's own test site east of Denver: flame trench and deflector, thrust frame and load cells, a service tower with umbilical arms, the cable runs to the junction box, propellant from a LOX dewar and a fuel tank, a gas-bottle rack, floodlights and a camera. Cutaway shows the propellant in the tanks and the bell's contour; Exploded lifts the parts apart along the axis. Proportions are representative, not LEAP design data.</div>
+  </section>
 <section class="panel" id="flightPanel">
     <h2>Your vehicle, flown</h2>
     <div class="globe-wrap" id="globeWrap"><canvas id="globe"></canvas><canvas id="globeHud"></canvas><div class="tele off" id="tele">
@@ -327,7 +347,7 @@ figure.has-il.wide { grid-template-columns: 1fr; } figure.has-il.wide .illus { a
 <div id="zoom" hidden><div class="zoom-back" data-close></div><div class="zoom-card" role="dialog" aria-modal="true"><button class="zoom-x" data-close aria-label="close">×</button><h3 id="zoomTtl"></h3><div class="zoom-body" id="zoomBody"></div><div class="zoom-info"><div id="zoomText"></div><div><h4>Sources and more</h4><div class="links" id="zoomLinks"></div></div></div></div></div>
 <div id="mp" hidden><div class="mp-back" data-mpclose></div><div class="mp-wrap"><div class="mp-bar"><span>Mission profile · generated from the current settings</span><div><button class="btn" id="mpPrint">Print or save as PDF</button><button class="btn" id="mpCopy">Copy text</button><button class="btn" data-mpclose>Close</button></div></div><article class="mp-doc" id="mpDoc"></article></div></div>
 <div class="foot">Ideal-rocket relations with empirical efficiencies; the vehicle is a booster plus kick stage calibrated to LEAP's published points (205 kg to LEO, 1,000 kg to 7,000 km). Cost, mass and reliability are illustrative teaching scalings, not LEAP data. Reference figures from the Bighorn Payload User Guide (October 2026) and leapspace.one. Earth imagery NASA Blue Marble. Built by Chad Burge.</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three.min.js"></script>
 <script>
 /* ---------- the engine and vehicle model shared by the Engine Lab page and the lobby teaser ----------
    Ideal-rocket relations (characteristic velocity, thrust coefficient, area ratio) with empirical efficiencies, then a
@@ -395,6 +415,1055 @@ const ENGINE = (() => {
 
 </script>
 <script>
+/* =====================================================================================================================
+   LEAP Space Logistics Live View - Engine Lab
+   kit3d.js - K3, an engineering-visualization kit on three.js: materials, shape builders, the Model and the Stage
+
+   Author:       Chad Burge
+   Created:      2026-11-23 (for the Ursa Major Showcase); carried over to the LEAP Live View 2026-12-17
+   Repository:   github.com/chadburge/leap-live-view (private) - working copy C:\Users\chadd\dev\leap-live-view
+   Project:      a live wall display for LEAP (Broomfield, Colorado): the small-launch market, the point-to-point
+                 logistics concept, LEAP's vehicles and network, and the industry around them, built from public data
+   This file:    Defines K3. Everything on the 3D stage is drawn from primitives with this kit: there are no model
+                 files. In order:
+                   1. small helpers: clamp01, easeIO and a seeded random number source
+                   2. textures painted on a canvas at start-up (print layer lines, coolant ribs, brushed metal, carbon
+                      weave, propellant speckle, an injector face, catalyst screen)
+                   3. MATS and mat(): materials that read as printed superalloy, copper, composite and propellant
+                   4. geometry builders: thick shells of revolution, the chamber-and-bell contour, bent plumbing,
+                      flanges and bolt circles, rotor blades, star-bored propellant grains
+                   5. Model: holds named parts, each with an assembled and an exploded position, and controls how
+                      they look (tint, ghost, highlight), the cutaway plane and the heat glow
+                   6. the hot-fire plume and the flame seen inside a cutaway: one small shader on nested cones
+                   7. a studio environment for reflections, so polished metal has something to mirror
+                   8. createStage(): the Stage. Renderer, lights, grid floor, soft shadow and a person for scale; a
+                      damped orbit camera that keeps the model fitted inside whatever part of the screen is free;
+                      explode, hot fire and cutaway; picking; screen projection for callouts; drag, pinch and wheel
+   Conventions:  Lengths are meters, angles are radians, y is up. A contour is a list of [radius, height] points that
+                 is swept around the y axis. Colors written 0xRRGGBB are red, green and blue in hexadecimal.
+   Depends on:   three.js r128, loaded by the page before this script as the global THREE.
+   Used by:      rocket3d.js (the designed vehicle on its desert test stand in the Engine Lab) builds its model with
+                 the builders and the Model class and drives one stage (setModel, setBackdrop, view, explode, setFire,
+                 setCut, pick, attach). The person for scale and the callouts of the original kit are not used here;
+                 the references to FIGURE and UM_DATA are guarded and inert.
+   Ownership:    Copyright (c) 2026 Chad Burge. All rights reserved. This code is my own work; any use, copying or
+                 redistribution requires my written permission (see LICENSE).
+   ===================================================================================================================== */
+const K3 = (() => {
+  /* ----- helpers ----- */
+  // T is three.js itself and V3 its 3D vector class; multiply degrees by DEG to get radians
+  const T = THREE, V3 = T.Vector3, DEG = Math.PI / 180;
+  // clamp01 holds t between 0 and 1
+  const clamp01 = (t) => t < 0 ? 0 : t > 1 ? 1 : t;
+  // easeIO is a smooth 0-to-1 ramp (cubic: slow start, fast middle, slow finish); every explode move runs through it
+  const easeIO = (t) => { t = clamp01(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+  // rnd is a seeded random number source (0 to 1). It gives the same sequence every time, so the painted textures
+  // look the same on every load and in every recording.
+  let seed = 1234567; const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+
+  /* ----- textures drawn on canvas -----
+     Small pictures painted once at start-up and wrapped around the parts. Most are used as bump maps: the renderer
+     reads light and dark as high and low and shades the surface as if it had that relief, which is how a smooth
+     cylinder gets print layer lines or coolant ribs with no extra geometry. Four are used as color pictures instead
+     (weave, speckle, injector, screen: the map entries in MATS). texCache keeps every texture by key so each is made
+     once. */
+  const texCache = {};
+  // canvasTex(key, w, h, draw): make, or fetch from the cache, a w x h pixel texture. draw(g, w, h) paints it with a
+  // 2D canvas context g. It tiles in both directions; anisotropy 4 keeps it crisp on surfaces seen at a shallow angle.
+  function canvasTex(key, w, h, draw) {
+    if (texCache[key]) return texCache[key];
+    const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; texCache[key] = t; return t;
+  }
+  // grey: fill a rectangle with one gray level v (0 black to 255 white)
+  const grey = (g, v, x, y, w, h) => { v = Math.max(0, Math.min(255, v | 0)); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, w, h); };
+  // The painters, one per texture name: each fills a canvas g of w x h pixels. Where faint streaks are laid over a
+  // gray ground only their red value varies, because three.js reads the height of a bump map from the red channel.
+  const TEXDRAW = {
+    // layers: fine horizontal bands (one every 8 pixels) with noise: the layer lines of a 3D-printed metal part
+    layers: (g, w, h) => { for (let y = 0; y < h; y++) grey(g, 128 + 44 * Math.sin(y * Math.PI / 4) + (rnd() - 0.5) * 30, 0, y, w, 1); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? 60 : 210},${130},${130},0.16)`; g.fillRect(rnd() * w, rnd() * h, 3, 1); } },
+    // ribs: vertical stripes, 5 pixels high then 3 low: the coolant channels cut into a chamber wall
+    ribs: (g, w, h) => { for (let x = 0; x < w; x++) grey(g, (x % 8) < 5 ? 205 : 55, x, 0, 1, h); },
+    // brushed: mid-gray with 2,600 faint horizontal streaks: machined or brushed metal
+    brushed: (g, w, h) => { grey(g, 128, 0, 0, w, h); for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? 40 : 230},128,128,0.10)`; g.fillRect(rnd() * w, rnd() * h, 30 + rnd() * 60, 1); } },
+    // weave: a 16 x 16 checkerboard of small gradients that alternate direction: woven carbon fiber
+    weave: (g, w, h) => { const n = 16, s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const up = (i + j) % 2; const gr = g.createLinearGradient(i * s, j * s, i * s + (up ? s : 0), j * s + (up ? 0 : s)); gr.addColorStop(0, '#30333a'); gr.addColorStop(0.5, '#6a6f7a'); gr.addColorStop(1, '#30333a'); g.fillStyle = gr; g.fillRect(i * s, j * s, s, s); } },
+    // speckle: 5,000 light and dark flecks, slightly warm, on gray: the grainy look of cast solid propellant
+    speckle: (g, w, h) => { grey(g, 150, 0, 0, w, h); for (let i = 0; i < 5000; i++) { const v = 90 + rnd() * 140; g.fillStyle = `rgb(${v | 0},${v * 0.96 | 0},${v * 0.9 | 0})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); } },
+    // injector: the face the propellants spray from: seven rings of small holes (8 in the first ring, 56 in the
+    // seventh, alternating two dark tones for the two propellants) and one hole at the center
+    injector: (g, w, h) => { g.fillStyle = '#b8bcc4'; g.fillRect(0, 0, w, h); const cx = w / 2, cy = h / 2; for (let ring = 1; ring <= 7; ring++) { const n = ring * 8, r = ring * w * 0.062; for (let k = 0; k < n; k++) { const a = k / n * 6.2832 + ring * 0.2; g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, w * 0.012, 0, 6.2832); g.fillStyle = k % 2 ? '#15171a' : '#3a2a1c'; g.fill(); } } g.beginPath(); g.arc(cx, cy, w * 0.02, 0, 6.2832); g.fillStyle = '#111'; g.fill(); },
+    // screen: a fine square mesh, one wire every 4 pixels, on pale metal: the catalyst screens of a peroxide engine
+    screen: (g, w, h) => { g.fillStyle = '#d9dce2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#6d7078'; g.lineWidth = 1; for (let i = 0; i < w; i += 4) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } },
+    // flutes: one broad rounded lobe per tile with a sharp crease at each edge: the fluted skin of a printed bell
+    flutes: (g, w, h) => { for (let x = 0; x < w; x++) grey(g, 40 + 200 * Math.pow(Math.sin(Math.PI * (x + 0.5) / w), 0.6), x, 0, 1, h); },
+    // braid: fine strands crossing on the diagonal, on mid-gray: the woven sleeve over a hose or a wiring harness
+    braid: (g, w, h) => { grey(g, 128, 0, 0, w, h); g.lineWidth = 3; for (let i = -h; i < w + h; i += 16) { g.strokeStyle = 'rgb(205,128,128)'; g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.strokeStyle = 'rgb(60,128,128)'; g.beginPath(); g.moveTo(i + 8, h); g.lineTo(i + 8 + h, 0); g.stroke(); } },
+    // pockets: one rounded rectangular recess per tile, darker than the land around it, with a light rim: the
+    // weight-saving pockets in the aft skirt of a motor case (a color picture, not a bump map)
+    pockets: (g, w, h) => { g.fillStyle = '#7d828a'; g.fillRect(0, 0, w, h); const rr = (x, y, ww, hh, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + ww, y, x + ww, y + hh, r); g.arcTo(x + ww, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + ww, y, r); g.closePath(); };
+      rr(w * 0.12, h * 0.1, w * 0.76, h * 0.8, w * 0.12); g.fillStyle = '#3a3e45'; g.fill(); g.lineWidth = w * 0.025; g.strokeStyle = '#a9aeb6'; g.stroke(); rr(w * 0.17, h * 0.16, w * 0.66, h * 0.7, w * 0.09); g.fillStyle = '#474b53'; g.fill(); },
+  };
+  // tex(name, ru, rv): the named texture, repeated ru times across and rv times up a surface. Each repeat setting is a
+  // clone that shares the one painted canvas. The injector face is painted at 512 pixels; the ribs need only 16 rows.
+  function tex(name, ru, rv) {
+    const key = name + ':' + ru + ':' + rv; if (texCache[key]) return texCache[key];
+    const base = canvasTex(name, name === 'injector' ? 512 : 256, name === 'ribs' ? 16 : 256, TEXDRAW[name]);
+    const t = base.clone(); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(ru || 1, rv || 1); t.needsUpdate = true; texCache[key] = t; return t;
+  }
+  // glowTex: a round white spot that fades to clear at its edge (the plume uses its own version, glowAdd, below)
+  function glowTex() { return canvasTex('glow', 128, 128, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,0.55)'); r.addColorStop(0.6, 'rgba(255,255,255,0.12)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }); }
+  // shadowTex: a round dark spot that fades to clear, laid on the floor under the model as its shadow
+  function shadowTex() { return canvasTex('shadow', 128, 128, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(0,0,0,0.62)'); r.addColorStop(0.5, 'rgba(0,0,0,0.28)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }); }
+
+  /* ----- materials -----
+     MATS has one row per material name. All of them are physically based: color is the base color, metalness says
+     whether the surface is metal (1) or not (0), and roughness runs from mirror (0) to matte (1). Optional entries:
+       bump: [texture, repeat across, repeat up, strength]   relief shading from one of the textures above
+       map:  [texture, repeat across, repeat up]             a color picture on the surface
+       transparent, opacity                                  for a see-through part
+     Roughness is what tells a matte surface from a glossy one, so it is set to what each finish is: 0.6 and up for
+     as-printed metal, coatings, rubber, fabric and concrete (a broad soft highlight), about 0.3 to 0.4 for machined
+     and brushed metal, and 0.15 and under for polished tube, mirror-polished skin and gloss paint (a sharp
+     reflection of the studio lights).
+     A trailing D in a name is a darker shade of the same metal. 25-models.js asks for these by name; the material a
+     visitor reads on a label ("Nickel superalloy") is written on the part there, not here. */
+  const MATS = {
+    inconel:   { color: 0x8f9299, metalness: 1, roughness: 0.58, bump: ['layers', 1, 5, 0.0016] },     // printed nickel superalloy
+    inconelD:  { color: 0x62666e, metalness: 1, roughness: 0.62, bump: ['layers', 1, 5, 0.0016] },
+    copper:    { color: 0xc8804f, metalness: 1, roughness: 0.4, bump: ['layers', 1, 5, 0.0014] },     // printed copper alloy
+    copperRib: { color: 0xc8804f, metalness: 1, roughness: 0.4, bump: ['ribs', 10, 1, 0.006] },       // milled or printed coolant channels
+    steel:     { color: 0xbfc4cc, metalness: 1, roughness: 0.34, bump: ['brushed', 1, 1, 0.0015] },
+    steelD:    { color: 0x7d838d, metalness: 1, roughness: 0.38 },
+    alu:       { color: 0xd9dde3, metalness: 1, roughness: 0.42, bump: ['brushed', 1, 1, 0.002] },
+    titanium:  { color: 0xa39f97, metalness: 1, roughness: 0.44 },
+    niobium:   { color: 0x33363d, metalness: 1, roughness: 0.5 },                                      // radiation-cooled nozzle extension
+    silver:    { color: 0xeef0f4, metalness: 1, roughness: 0.2, map: ['screen', 10, 4] },              // catalyst screens
+    black:     { color: 0x16181d, metalness: 0.35, roughness: 0.55 },
+    carbon:    { color: 0x23262d, metalness: 0.25, roughness: 0.4, map: ['weave', 10, 6] },            // wound composite case
+    rubber:    { color: 0x2f2d2a, metalness: 0, roughness: 0.92 },                                     // case insulation
+    liner:     { color: 0x6b5a45, metalness: 0, roughness: 0.85 },
+    propellant:{ color: 0xa79a8b, metalness: 0, roughness: 0.88, map: ['speckle', 3, 3] },             // cast composite propellant
+    graphite:  { color: 0x34363b, metalness: 0.5, roughness: 0.45 },
+    phenolic:  { color: 0x6a4630, metalness: 0, roughness: 0.75 },
+    white:     { color: 0xe6e9ee, metalness: 0.15, roughness: 0.42 },
+    grey:      { color: 0x8c929c, metalness: 0.3, roughness: 0.5 },
+    orange:    { color: 0xd9772e, metalness: 0, roughness: 0.6 },                                      // harness sleeving
+    gold:      { color: 0xd4aa55, metalness: 1, roughness: 0.34 },
+    red:       { color: 0xb5332b, metalness: 0.6, roughness: 0.4 },
+    blue:      { color: 0x2f62c9, metalness: 0.8, roughness: 0.36 },
+    injector:  { color: 0xffffff, metalness: 0.9, roughness: 0.4, map: ['injector', 1, 1] },
+    glass:     { color: 0x9fc4ff, metalness: 0, roughness: 0.1, transparent: true, opacity: 0.22 },
+    // finishes taken from the company's own pictures of its hardware
+    blackCoat: { color: 0x0d0e10, metalness: 0.25, roughness: 0.68, env: 0.3, bump: ['layers', 1, 5, 0.0012] },  // printed alloy under a black coating (Draper)
+    bronze:    { color: 0x8f7446, metalness: 1, roughness: 0.42, bump: ['brushed', 1, 1, 0.0012] },   // cover plates on service ports
+    tube:      { color: 0xdfe3e8, metalness: 1, roughness: 0.14 },                                    // polished small-bore tubing
+    sleeve:    { color: 0x9a2f06, metalness: 0, roughness: 0.78, env: 0.28, bump: ['braid', 8, 1, 0.0007] },      // orange fire sleeve over hoses and harness
+    tag:       { color: 0xe2b21a, metalness: 0, roughness: 0.6 },                                     // yellow tags and taped connectors
+    gunmetal:  { color: 0x4a4f57, metalness: 0.6, roughness: 0.52, bump: ['brushed', 1, 1, 0.001] },  // missile aft body: a satin paint, not bare metal
+    satin:     { color: 0xb6bac1, metalness: 0.9, roughness: 0.36, bump: ['brushed', 1, 1, 0.001] },  // missile forward body and fins
+    caseBlack: { color: 0x141518, metalness: 0.2, roughness: 0.64, env: 0.45 },                       // black motor case, as on the test stand: matte
+    chromate:  { color: 0xb08f3c, metalness: 1, roughness: 0.4, bump: ['brushed', 1, 1, 0.0015] },    // gold conversion coating on spacecraft aluminum
+    polish:    { color: 0xf2f4f7, metalness: 1, roughness: 0.3 },                                    // polished tank shell
+    pocket:    { color: 0xffffff, metalness: 0.85, roughness: 0.45, map: ['pockets', 10, 1] },        // pocketed aft skirt of a motor case
+    mirror:    { color: 0xf2f4f6, metalness: 1, roughness: 0.15 },                                    // mirror-polished aluminum (the flight demonstrator, the Lynx aft body)
+    glossBlack:{ color: 0x07080a, metalness: 0.1, roughness: 0.13, env: 1.0 },                        // gloss black paint (the Lynx forward body and grid fins)
+    standRed:  { color: 0x9c1f0a, metalness: 0.1, roughness: 0.55, env: 0.4 },                        // painted steel of a test stand
+    concrete:  { color: 0x8a8882, metalness: 0, roughness: 0.97, env: 0.5, map: ['speckle', 2, 2] }, // pad and blast blocks
+  };
+  // mat(name, over): a new three.js material from a MATS row (inconel when the name is unknown), with optional
+  // overrides such as { color, roughness, env }. Both faces are drawn (DoubleSide) so the inside of a shell shows when
+  // the model is cut open. env is how strongly the studio environment is reflected: full for metals, 0.42 for the
+  // rest, unless given. The starting look is kept in userData.base so Model.style can tint or ghost a part and later
+  // put it back exactly. A see-through material does not write depth, so what is behind it is still drawn.
+  function mat(name, over) {
+    const d = Object.assign({}, MATS[name] || MATS.inconel, over || {});
+    const m = new T.MeshStandardMaterial({ color: d.color, metalness: d.metalness == null ? 0 : d.metalness, roughness: d.roughness == null ? 0.6 : d.roughness, side: T.DoubleSide, envMapIntensity: d.env != null ? d.env : (d.metalness || 0) > 0.5 ? 1 : 0.42 });
+    if (d.bump) { m.bumpMap = tex(d.bump[0], d.bump[1], d.bump[2]); m.bumpScale = d.bump[3]; }
+    if (d.map) m.map = tex(d.map[0], d.map[1], d.map[2]);
+    if (d.transparent) { m.transparent = true; m.opacity = d.opacity; m.depthWrite = false; }
+    m.clipShadows = true; m.clippingPlanes = [];   // a part that is cut open casts the shadow of what is left of it; the list of cutting planes is kept as a list, empty when the part is whole, because the shadow pass reads its length
+    m.userData.base = { color: m.color.getHex(), metalness: m.metalness, roughness: m.roughness, opacity: m.opacity, transparent: m.transparent, map: m.map };
+    return m;
+  }
+
+  /* ----- geometry builders (meters; y is up) -----
+     Most return a three.js geometry. bentCurve returns a path, and starShape and ringShape flat outlines, for other
+     builders to work from; between positions a mesh it is given; bolts and blades return finished meshes. Most engine
+     parts are bodies of revolution, so the basic tool is the lathe: a contour of [radius, height] points swept around
+     the y axis, the way a part is turned on a lathe. */
+  // lathe(pts, seg, phi0, phiLen): sweep the contour around y in seg steps (72 unless given). phi0 and phiLen, in
+  // radians, sweep only part of the circle. A radius of zero is nudged out to a tenth of a millimeter so the surface
+  // never collapses to a line on the axis.
+  const lathe = (pts, seg, phi0, phiLen) => new T.LatheGeometry(pts.map(p => new T.Vector2(Math.max(p[0], 1e-4), p[1])), seg || 72, phi0 || 0, phiLen || Math.PI * 2);
+  // thick-walled body of revolution from an outer contour [[r, y], ...]; the wall shows when the part is cut open
+  // (the outline runs along the outside, back along the inside "wall" meters nearer the axis, and closes on itself)
+  function shell(outer, wall, seg, phi0, phiLen) { const inner = outer.map(([r, y]) => [Math.max(1e-4, r - wall), y]).reverse(); return lathe(outer.concat(inner, [outer[0]]), seg, phi0, phiLen); }
+  // chamber and bell contour: injector face at y = 0, flow goes down. Returns points plus the throat and exit stations.
+  /* A thrust chamber is a tube that narrows to a throat and then opens into a bell. The injector face is the flat top
+     where the propellants enter; the throat is the narrowest point, where the gas reaches the speed of sound.
+     Input o, lengths in meters: rc chamber radius, lc length of the straight chamber, rt throat radius, re exit
+     radius, ln length of the bell from throat to exit, thN and thE the angle between the wall and the axis just after
+     the throat and at the exit (degrees; 30 and 9 unless given), n the number of points along the bell (30).
+     Three stretches, top to bottom:
+       1. the chamber: a straight cylinder of radius rc and length lc
+       2. the converging section, 1.7 x (rc - rt) long. The radius follows half a cosine wave from rc down to rt, so
+          the wall leaves the cylinder and arrives at the throat with no corner. Ten steps.
+       3. the bell: a parabola (a quadratic Bezier curve) from the throat to the exit. s is distance below the
+          throat. The curve's control point (sI, rI) is where a straight line leaving the throat at angle thN crosses
+          one arriving at the exit at angle thE:  rt + tan(thN) x sI = re - tan(thE) x (ln - sI).  The wall therefore
+          opens fast and then straightens toward the exit, the classic bell shape.
+     Returns { pts, yThroat and yExit (the heights of the throat and of the exit plane), nChamber (how many of the
+     points belong to stretches 1 and 2; the bell starts after them) }. */
+  function nozzleProfile(o) {
+    const p = [[o.rc, 0], [o.rc, -o.lc]]; const lconv = (o.rc - o.rt) * 1.7;
+    for (let i = 1; i <= 10; i++) { const u = i / 10; p.push([o.rt + (o.rc - o.rt) * (0.5 + 0.5 * Math.cos(Math.PI * u)), -o.lc - lconv * u]); }
+    const y0 = -o.lc - lconv, tn = Math.tan((o.thN || 30) * DEG), te = Math.tan((o.thE || 9) * DEG), sI = (o.re - te * o.ln - o.rt) / (tn - te), rI = o.rt + tn * sI, n = o.n || 30, bell = [];
+    for (let i = 1; i <= n; i++) { const u = i / n, s = 2 * (1 - u) * u * sI + u * u * o.ln, r = (1 - u) * (1 - u) * o.rt + 2 * (1 - u) * u * rI + u * u * o.re; bell.push([r, y0 - s]); }
+    return { pts: p.concat(bell), yThroat: y0, yExit: y0 - o.ln, nChamber: p.length };
+  }
+  const slice = (pts, ya, yb) => pts.filter(p => p[1] <= ya + 1e-9 && p[1] >= yb - 1e-9);   // contour between two stations (ya above yb)
+  // the same contour moved d meters away from the axis (toward it when d is negative), for a jacket or a liner
+  const offset = (pts, d) => pts.map(p => [p[0] + d, p[1]]);
+  // bentCurve(pts, rad): a path through the 3D points [[x, y, z], ...] with every corner rounded. At each corner the
+  // straight run stops rad short of the point on both legs (never more than 48 percent of a leg, so two bends cannot
+  // run into each other) and a smooth curve joins the two ends. Returns a three.js curve for pipe() to follow.
+  function bentCurve(pts, rad) {
+    const P = pts.map(p => new V3(p[0], p[1], p[2])), cp = new T.CurvePath(); let prev = P[0].clone();
+    for (let i = 1; i < P.length - 1; i++) {
+      const a = P[i].clone().sub(P[i - 1]), b = P[i + 1].clone().sub(P[i]), r = Math.min(rad, a.length() * 0.48, b.length() * 0.48);
+      const p1 = P[i].clone().sub(a.normalize().multiplyScalar(r)), p2 = P[i].clone().add(b.normalize().multiplyScalar(r));
+      if (p1.distanceTo(prev) > 1e-5) cp.add(new T.LineCurve3(prev, p1)); cp.add(new T.QuadraticBezierCurve3(p1, P[i].clone(), p2)); prev = p2;
+    }
+    cp.add(new T.LineCurve3(prev, P[P.length - 1].clone())); return cp;
+  }
+  // plumbing: straight runs joined by bends of radius rad
+  // (r is the tube's own radius; the bend radius is 2.4 r unless given. The tube gets about one ring of faces for every
+  // 0.8 r of length, at least 16, and 16 faces around. seg and step change those two numbers: a thin line among dozens
+  // is drawn with 8 faces around and a ring every 1.6 r, which the eye cannot tell from the finer one and which keeps
+  // a heavily plumbed engine light to draw.)
+  function pipe(pts, r, rad, seg, step) { const c = bentCurve(pts, rad == null ? r * 2.4 : rad); return new T.TubeGeometry(c, Math.max(16, Math.round(c.getLength() / (r * (step || 0.8)))), r, seg || 16, false); }
+  // cyl(r, h, seg, r2): a cylinder h tall along y; r is the radius at the bottom and r2 at the top (the same unless
+  // given, so pass r2 for a cone or a taper).  box(x, y, z): a block of those dimensions.
+  // torus(R, r, arc): a ring of radius R made of a tube of radius r, lying flat in the x-y plane; arc, in radians,
+  // makes part of a ring.  sphere(r, a0, a1): a ball, or a cap or band of one: a0 is the angle down from the top
+  // where it starts and a1 how far it continues (radians; the whole ball unless given).
+  const cyl = (r, h, seg, r2) => new T.CylinderGeometry(r2 == null ? r : r2, r, h, seg || 40);
+  const box = (x, y, z) => new T.BoxGeometry(x, y, z);
+  const torus = (R, r, arc) => new T.TorusGeometry(R, r, 16, 72, arc || Math.PI * 2);
+  const sphere = (r, a0, a1) => new T.SphereGeometry(r, 40, 24, 0, Math.PI * 2, a0 || 0, a1 == null ? Math.PI : a1);
+  // place a unit-height cylinder mesh between two points
+  // (moves it to the midpoint of a and b, turns its y axis along the line and stretches it to fit: struts and rods)
+  function between(mesh, a, b) { const A = new V3(a[0], a[1], a[2]), B = new V3(b[0], b[1], b[2]), d = B.clone().sub(A), L = d.length(); mesh.position.copy(A).add(B).multiplyScalar(0.5); mesh.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize()); mesh.scale.y = L; return mesh; }
+  // ring of bolts as one instanced mesh, around the y axis
+  // (n six-sided bolts of radius br and height bh, evenly spaced on a circle of radius R at height y. "Instanced" means
+  // the graphics card draws all n copies of one shape in a single call.)
+  function bolts(material, R, n, br, bh, y) { const im = new T.InstancedMesh(new T.CylinderGeometry(br, br, bh, 6), material, n), m = new T.Matrix4(); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; m.makeTranslation(Math.cos(a) * R, y || 0, Math.sin(a) * R); im.setMatrixAt(i, m); } im.instanceMatrix.needsUpdate = true; return im; }
+  // blades around the y axis (pump inducer, impeller or turbine wheel), instanced
+  // (n flat plates, each reaching from radius r0 out to r1, h tall and thick thick, 4 mm unless given. twist, in
+  // radians, tilts each plate about its own radial line, like the pitch of a fan blade.)
+  function blades(material, n, r0, r1, h, twist, thick) { const g = new T.BoxGeometry(r1 - r0, h, thick || 0.004); const im = new T.InstancedMesh(g, material, n), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; e.set(twist || 0, -a, 0, 'YXZ'); q.setFromEuler(e); m.compose(new V3(Math.cos(a) * (r0 + r1) / 2, 0, Math.sin(a) * (r0 + r1) / 2), q, new V3(1, 1, 1)); im.setMatrixAt(i, m); } im.instanceMatrix.needsUpdate = true; return im; }
+  // star-bored propellant grain cross-section, extruded along z; points and depth in meters
+  // (The grain is the solid block of propellant; it burns from the surface of the hole down its middle outward, so the
+  // shape of that hole sets how the thrust changes over the burn. starShape(R, n, rTip, rRoot) is a disc of radius R
+  // with an n-pointed star cut out of the center: the star's points reach rTip from the center and the notches
+  // between them come in to rRoot. The fifth argument, round, is not used. ringShape(R, r) is a disc with a plain
+  // round hole of radius r. extrude(shape, depth) pushes a flat shape depth meters along z to make it solid.)
+  function starShape(R, n, rTip, rRoot, round) { const s = new T.Shape(); s.absarc(0, 0, R, 0, Math.PI * 2, false); const h = new T.Path(), N = n * 2; for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, r = i % 2 ? rRoot : rTip, x = Math.cos(a) * r, y = Math.sin(a) * r; if (i === 0) h.moveTo(x, y); else h.lineTo(x, y); } s.holes.push(h); return s; }
+  function ringShape(R, r) { const s = new T.Shape(); s.absarc(0, 0, R, 0, Math.PI * 2, false); const h = new T.Path(); h.absarc(0, 0, r, 0, Math.PI * 2, true); s.holes.push(h); return s; }
+  const extrude = (shape, depth) => new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 48, steps: 1 });
+
+  /* ----- model: named parts with assembled and exploded positions -----
+     A Model is what the stage shows: one engine, motor or vehicle. Its fields:
+       opt      { unit: a typical size in meters (sets the dash length of the stems), cell: the floor grid spacing in
+                  meters, horizontal: true when the model is built lying along x }
+       root     the outer three.js group; only the pose (upright or on its side) turns it
+       group    inside root; each part's own group hangs here, as do the stems, the plume and the flames
+       parts    the parts in the order they were added, which is the order of the item numbers on the callouts and in
+                the parts list; byId finds one by its id
+       t        how far exploded: 0 assembled, 1 fully apart
+       plume    { kind, pos, r, rot, len }: where the exhaust leaves and how big it is (see makePlume), or null
+       spin     [{ obj, axis, rate }]: things that turn, such as pump rotors; rate in radians per second at full power
+       subs     meshes that travel a little on their own inside their part as it explodes
+       flames   glowing-gas meshes shown inside a cutaway while firing (see flame)
+       onFrame  optional: called by the stage on every frame (fire level, seconds since the last frame, clock, cutaway
+                plane or null); fireScale, optional: the model's own throttle on its plume, 0 to 1
+     The model's builder in 25-models.js fills plume, spin and flames itself, and may set axisPoint and axisDir (the
+     centerline the cutaway plane closes in on). Typical use: new Model(opt), part(...) for each part, then finish(). */
+  class Model {
+    constructor(opt) { this.opt = opt || {}; this.root = new T.Group(); this.group = new T.Group(); this.root.add(this.group); this.parts = []; this.byId = {}; this.t = 0; this.plume = null; this.spin = []; this.subs = []; this.flames = []; }
+    /* def: { id, name, sys, made, mat (label), pos:[x,y,z], ex:[x,y,z], glow, noClip, info }. build(add, M, g) adds meshes. */
+    /* Add one part. pos is where it sits when assembled and ex how far it travels when fully exploded, both in meters;
+       sys and made are its system and how it is made (keys of SYS and MADE in 22-callouts.js). Inside build:
+         M(name, over)                a material from the kit, made once per part and then reused, so restyling one
+                                      part never changes another
+         add(geo, m, pos, rot, scl)   put a mesh of geometry geo and material m (a name or a material) into the part,
+                                      optionally moved, turned and scaled; a ready-made mesh or group may be passed
+                                      in place of geo. A material of the builder's own that is flagged
+                                      userData.decal (a logo or other marking, see 25-models.js) is kept with the
+                                      part's materials, so it is cut, ghosted and tinted along with the part
+         g                            the part's own group, for anything unusual
+       Afterwards every mesh is tagged with its part, which is how a click on a mesh finds the part (see pick), and
+       every solid mesh is set to cast and to catch shadows (markings, glass and the burning skins are not). The
+       stored part p is def plus g, order (its place in the list), mats (its materials) and what finish() measures. */
+    part(def, build) {
+      const g = new T.Group(), mats = {}, p = Object.assign({ pos: [0, 0, 0], ex: [0, 0, 0] }, def, { g, order: this.parts.length });
+      const M = (name, over) => { const k = name + (over ? JSON.stringify(over) : ''); return mats[k] || (mats[k] = mat(name, over)); };
+      const add = (geo, m, pos, rot, scl) => { if (m && m.userData && m.userData.decal) mats['decal:' + m.uuid] = m; const mesh = geo.isObject3D ? geo : new T.Mesh(geo, typeof m === 'string' ? M(m) : m); if (pos) mesh.position.set(pos[0], pos[1], pos[2]); if (rot) mesh.rotation.set(rot[0], rot[1], rot[2]); if (scl) mesh.scale.set(scl[0], scl[1], scl[2]); g.add(mesh); return mesh; };
+      build(add, M, g); g.traverse(o => { o.userData.part = p; const sm = o.isMesh && (Array.isArray(o.material) ? o.material[0] : o.material); if (sm && sm.isMeshStandardMaterial && !sm.userData.decal && !sm.transparent) { o.castShadow = o.receiveShadow = true; o.userData.shadow = true; } if (o.userData.ex) this.subs.push({ o, base: o.position.clone(), ex: o.userData.ex, p }); });   // a mesh with userData.ex moves on its own within the part
+      p.mats = Object.values(mats); g.position.set(p.pos[0], p.pos[1], p.pos[2]); this.group.add(g); this.parts.push(p); this.byId[p.id] = p; return p;
+    }
+    /* Call once after the last part. Measures every part and prepares the exploded view. Each part gains:
+         center, size       the middle and the extent of its bounding box (center is relative to the part's own origin)
+         exLen              how far it travels when exploded, in meters
+         anchorO, anchorC   the first mesh marked userData.anchor, if any, and that mesh's center: where the part's
+                            callout points instead of the middle of the whole part
+         rank               exLen as a fraction of the longest travel in the model, 0 to 1; setExplode times the
+                            part's move by it */
+    finish() {
+      this.group.updateMatrixWorld(true);
+      for (const p of this.parts) { const b = new T.Box3().setFromObject(p.g); p.center = b.getCenter(new V3()).sub(p.g.position); p.size = b.getSize(new V3()); p.exLen = Math.hypot(p.ex[0], p.ex[1], p.ex[2]);
+        p.g.traverse(o => { if (o.userData.anchor && !p.anchorO) { p.anchorO = o; p.anchorC = new V3(); if (o.geometry) { o.geometry.computeBoundingBox(); o.geometry.boundingBox.getCenter(p.anchorC); } } }); }
+      const maxEx = Math.max(1e-6, ...this.parts.map(p => p.exLen)); for (const p of this.parts) p.rank = p.exLen / maxEx;
+      this.measure();
+      // stems: dashed lines from each part's seat to where it has moved, as on an exploded drawing
+      // (one line per part: two ends of three coordinates each, rewritten by setExplode; invisible until parts move)
+      const n = this.parts.length, pos = new Float32Array(n * 6); this.stemGeo = new T.BufferGeometry(); this.stemGeo.setAttribute('position', new T.BufferAttribute(pos, 3));
+      this.stems = new T.LineSegments(this.stemGeo, new T.LineDashedMaterial({ color: 0xffffff, dashSize: 0.012 * (this.opt.unit || 1), gapSize: 0.009 * (this.opt.unit || 1), transparent: true, opacity: 0, depthWrite: false })); this.stems.frustumCulled = false; this.group.add(this.stems);
+      return this;
+    }
+    // bounding boxes in the current pose: assembled, fully exploded, and assembled with the plume
+    // (box0, box1 and boxF, in world coordinates; the stage frames the camera on them. The parts are moved to each
+    // state, measured and put back where they were. The plume's box reaches 60 percent of the way down the drawn
+    // plume, because its faint tail may run off the screen, and is 1.4 exit radii to each side.)
+    measure() {
+      const keep = this.t, grab = () => { this.root.updateMatrixWorld(true); const b = new T.Box3(); for (const p of this.parts) b.expandByObject(p.g); return b; };
+      this.setExplode(0, true); this.box0 = grab(); this.setExplode(1, true); this.box1 = grab(); this.setExplode(keep, true); this.root.updateMatrixWorld(true); this.boxF = this.box0.clone();
+      if (this.plume) { const L = this.plume.r * 2 * PLUMES[this.plume.kind].len * 0.6, a = new V3(this.plume.pos[0], this.plume.pos[1], this.plume.pos[2]), dir = new V3(0, -1, 0); if (this.plume.rot) dir.applyEuler(new T.Euler(this.plume.rot[0], this.plume.rot[1], this.plume.rot[2]));
+        const b = a.clone().addScaledVector(dir, L).applyMatrix4(this.group.matrixWorld), rr = this.plume.r * 1.4; this.boxF.expandByPoint(b.clone().addScalar(rr)); this.boxF.expandByPoint(b.clone().addScalar(-rr)); }
+    }
+    // stand the model as built (false) or turn it a quarter turn about z onto its side (true), then measure again
+    setPose(horizontal) { this.root.rotation.z = horizontal ? Math.PI / 2 : 0; this.horizontal = !!horizontal; this.measure(); }
+    /* Move every part to explode amount t (0 assembled, 1 fully apart). The parts do not all move at once. Each has its
+       own progress k, which runs from 0 to 1 (through easeIO) over a window that ends at t = 1 and starts later the
+       shorter the part's travel: the part that travels farthest (rank 1) starts at t = 0, and one that barely moves
+       waits until t = 0.38 (delay). So the outer pieces lift away first and the core opens last, and on the way back
+       the model closes in the reverse order. quiet = true moves the parts only (used while measuring) and leaves the
+       stems as they are. */
+    setExplode(t, quiet) {
+      this.t = t; const delay = 0.38;
+      for (const p of this.parts) { const k = easeIO((t - delay * (1 - p.rank)) / (1 - delay * (1 - p.rank) * 0.999)); p.k = k; p.g.position.set(p.pos[0] + p.ex[0] * k, p.pos[1] + p.ex[1] * k, p.pos[2] + p.ex[2] * k); }
+      // meshes with their own userData.ex travel that much more, in step with their part
+      for (const s of this.subs) s.o.position.set(s.base.x + s.ex[0] * s.p.k, s.base.y + s.ex[1] * s.p.k, s.base.z + s.ex[2] * s.p.k);
+      if (quiet || !this.stems) return;
+      // stems: from the center of each part's seat to the center of the part where it is now. They fade in over the
+      // first third of the move, to 34 percent opacity. Dashes need the distance along each line recomputed.
+      const a = this.stemGeo.attributes.position.array; let i = 0;
+      for (const p of this.parts) { const cx = p.pos[0] + p.center.x, cy = p.pos[1] + p.center.y, cz = p.pos[2] + p.center.z; a[i++] = cx; a[i++] = cy; a[i++] = cz; a[i++] = cx + p.ex[0] * p.k; a[i++] = cy + p.ex[1] * p.k; a[i++] = cz + p.ex[2] * p.k; }
+      this.stemGeo.attributes.position.needsUpdate = true; this.stems.computeLineDistances(); this.stems.material.opacity = 0.34 * clamp01(t * 3);
+    }
+    // the point a callout's leader line should end on, in world coordinates: the center of the part's anchor mesh if it
+    // has one, otherwise the center of the part's bounding box where the part is now. out, if given, receives it.
+    worldCenter(p, out) { if (p.anchorO) return (out || new V3()).copy(p.anchorC).applyMatrix4(p.anchorO.matrixWorld); return (out || new V3()).set(p.g.position.x + p.center.x, p.g.position.y + p.center.y, p.g.position.z + p.center.z).applyMatrix4(this.group.matrixWorld); }
+    // look of every part: ghost all but the chosen parts, tint by a category, or restore
+    // fn(part) returns { color: a tint (0xRRGGBB), ghost: true to draw the part at 7 percent opacity, lit: true to make
+    // it glow as the selected part, litColor }, or nothing to leave the part as built. style(null) restores every
+    // part. A tinted part is also made flatter (less metallic, a fixed roughness, no texture) so the category color
+    // reads clearly, and its markings are hidden. A ghosted part is skipped by pick() and by the heat glow.
+    style(fn) {
+      for (const p of this.parts) { const s = fn ? fn(p) || {} : {};
+        for (const m of p.mats) { const b = m.userData.base; m.color.setHex(s.color != null ? s.color : b.color); m.metalness = s.color != null ? Math.min(b.metalness, 0.35) : b.metalness; m.roughness = s.color != null ? 0.55 : b.roughness; m.map = s.color != null ? null : b.map;
+          const op = m.userData.decal && s.color != null ? 0 : s.ghost ? 0.07 : b.opacity; m.transparent = s.ghost ? true : b.transparent; m.opacity = op; m.depthWrite = !m.transparent; m.emissive.setHex(s.lit ? (s.litColor || 0x3a2a12) : 0x000000); m.emissiveIntensity = s.lit ? 1 : 0; m.needsUpdate = true; }
+        p.ghost = !!s.ghost; p.g.traverse(o => { if (o.userData.shadow) o.castShadow = !s.ghost; }); }   // a ghosted part casts no shadow
+    }
+    // give every part the cutaway plane(s), or null to make the model whole again; parts marked noClip are never cut
+    setClip(planes) { for (const p of this.parts) for (const m of p.mats) { m.clippingPlanes = p.noClip ? [] : planes || []; m.needsUpdate = true; } }
+    // heat glow on parts marked glow: { color, max } as the engine fires
+    // (level is the stage's fire amount, 0 to 1; max is the part's brightness at full power)
+    setHeat(level) { for (const p of this.parts) if (p.glow && !p.ghost) for (const m of p.mats) { m.emissive.setHex(p.glow.color || 0xff5a1e); m.emissiveIntensity = level * (p.glow.max || 1); } }
+    // release the graphics memory held by this model's shapes and materials
+    dispose() { this.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const p of this.parts) for (const m of p.mats) m.dispose(); }
+  }
+
+  /* ----- plume -----
+     The exhaust is not made of particles. It is three thin cone-shaped surfaces, one inside the next, each drawn by a
+     small shader that makes a hollow surface look like a volume of glowing gas, and added together like light.
+     PLUMES sets the look for each kind of propellant: kerolox is kerosene with liquid oxygen, methalox methane with
+     liquid oxygen, peroxide hydrogen peroxide with kerosene, and solid a solid rocket motor. Colors are [red, green,
+     blue] from 0 to 1. Shock diamonds are the bright, evenly spaced knots seen in a supersonic exhaust; a solid has
+     none here. len is the length of the plume in nozzle exit diameters and power scales its brightness. */
+  const PLUMES = {   // core, mid, tail colors (linear-ish), number of shock diamonds, length in exit diameters
+    kerolox:  { core: [1.0, 0.96, 0.82], mid: [1.0, 0.62, 0.22], tail: [0.75, 0.22, 0.05], dia: 5, len: 7, power: 1.0 },
+    methalox: { core: [0.92, 0.95, 1.0], mid: [0.42, 0.55, 1.0], tail: [0.55, 0.25, 0.85], dia: 6, len: 7.5, power: 0.95 },
+    peroxide: { core: [1.0, 0.97, 0.9], mid: [0.95, 0.72, 0.45], tail: [0.5, 0.3, 0.2], dia: 6, len: 6, power: 0.62 },
+    solid:    { core: [1.0, 0.98, 0.9], mid: [1.0, 0.8, 0.42], tail: [0.85, 0.45, 0.16], dia: 0, len: 9, power: 1.25 },
+  };
+  /* The shader pair shared by the plume cones and the cutaway flame. A shader is a short program the graphics card
+     runs for every corner of a surface (the vertex shader, PLUME_VS) and for every pixel of it (the fragment shader,
+     PLUME_FS). PLUME_VS passes along where the pixel is on the cone (vUv.y runs from 0 at the nozzle to 1 at the
+     tip), which way the surface faces (vN) and the direction to the camera (vV). PLUME_FS turns those into light:
+       facing   1 where the surface squarely faces the camera, 0 where it is seen edge-on. Raised to the power uSoft
+                (body) it makes the cone bright through its middle and fade to nothing at its outline, which is what
+                makes a hollow surface read as a soft-edged volume. A large uSoft gives a tight core, a small one a
+                wide haze.
+       flick    a fast flicker between about 0.76 and 1: two sine waves of different speeds multiplied together
+       dia      the shock diamonds: uDia bright bands along the length, sharpened (seventh power) and dying away
+                downstream; none when uDia is 0
+       fall     the fade from the nozzle to the tip (uFlat = 1 turns it off, for gas that fills a bore evenly; the
+                plume cones leave uFlat unset, which reads as 0)
+       col      the mid color near the nozzle blending to the tail color, pulled toward the core color inside the
+                diamonds and along the centerline close to the nozzle
+       uIn      the fraction of the length over which a cone fades in from the nozzle, so the outer cones do not show
+                a hard ring at the nozzle lip
+     uPower (0 to 1 and a little over) is the throttle and uTime the time in seconds. The result is written as light
+     to be added to the picture (see ADD), which is why its alpha is fixed at 1. */
+  const PLUME_VS = 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }';
+  const PLUME_FS = 'uniform float uTime, uPower, uDia, uSoft, uIn, uFlat; uniform vec3 uCore, uMid, uTail; varying vec2 vUv; varying vec3 vN; varying vec3 vV;' +
+    'void main(){ float t = vUv.y; float facing = abs(dot(normalize(vN), normalize(vV))); float body = pow(facing, uSoft);' +
+    ' float flick = 0.88 + 0.12 * sin(uTime * 41.0 + t * 26.0) * sin(uTime * 23.0 - t * 11.0);' +
+    ' float dia = uDia > 0.5 ? pow(0.5 + 0.5 * cos(t * uDia * 6.2832 - 0.9), 7.0) * exp(-t * 2.4) : 0.0;' +
+    ' float fall = mix(pow(1.0 - t, 1.6), 1.0, uFlat); vec3 col = mix(uMid, uTail, smoothstep(0.0, 0.85, t)); col = mix(col, uCore, clamp(dia * 0.95 + pow(facing, 5.0) * (1.0 - t) * 0.7, 0.0, 1.0));' +
+    ' float a = (body * fall * 0.85 + dia * body * 1.9) * uPower * flick * smoothstep(0.0, max(uIn, 0.001), t); gl_FragColor = vec4(col * a, 1.0); }';
+  // ADD: blend settings that add a surface's color to what is already drawn, as light does, instead of covering it,
+  // and that write no depth, so the layers never hide one another. The two alpha factors leave the canvas's own
+  // transparency as it was, so the page behind the 3D canvas still shows through around the plume.
+  const ADD = { blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, transparent: true, depthWrite: false };
+  // glowAdd: a round white spot fading to black, for the glow at the nozzle exit (added as light, black adds nothing)
+  function glowAdd() { return canvasTex('glowAdd', 128, 128, (g, w) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, w); const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgb(255,255,255)'); r.addColorStop(0.2, 'rgb(120,120,120)'); r.addColorStop(0.55, 'rgb(26,26,26)'); r.addColorStop(1, 'rgb(0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }); }
+  /* Build the plume for spec = { kind (a key of PLUMES), r (nozzle exit radius, m), pos, rot, len (length in meters;
+     worked out from the exit diameter when left out) }. Returns a group placed at pos, with the exhaust running down
+     its own -y axis (rot turns it for a nozzle that points sideways). It starts hidden; the stage shows it and calls
+     its userData.update(time, power) every frame while the engine fires. */
+  function makePlume(spec) {
+    const P = PLUMES[spec.kind] || PLUMES.kerolox, g = new T.Group(), r = spec.r, L = spec.len || r * 2 * P.len, mats = [];
+    // cone(rs, ls, soft, pw): one layer. rs and ls scale its radius and length against the exit radius and the plume
+    // length, soft is its edge softness (uSoft) and pw its share of the brightness. The outline narrows to 18 percent
+    // of its starting radius at the tip. With shock diamonds it also swells and necks by up to 10 percent in step with
+    // them, less and less downstream; without them it widens a little instead. 41 points down the length.
+    const cone = (rs, ls, soft, pw) => { const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40; pts.push([r * rs * (1 - 0.82 * t) * (1 + (P.dia ? 0.1 * Math.cos(t * P.dia * 6.2832) * (1 - t) : 0.12 * t)) + 1e-4, -t * L * ls]); }
+      const m = new T.ShaderMaterial(Object.assign({ vertexShader: PLUME_VS, fragmentShader: PLUME_FS, side: T.DoubleSide }, ADD, { uniforms: { uTime: { value: 0 }, uPower: { value: 0 }, uDia: { value: P.dia }, uSoft: { value: soft }, uIn: { value: soft < 1.2 ? 0.16 : soft < 2 ? 0.05 : 0.0 }, uCore: { value: new V3(...P.core) }, uMid: { value: new V3(...P.mid) }, uTail: { value: new V3(...P.tail) } } }));
+      m.userData.pw = pw * P.power; mats.push(m); const mesh = new T.Mesh(lathe(pts, 48), m); mesh.renderOrder = 5; g.add(mesh); };
+    // three layers: a short, tight, bright core; the main body; and a wide faint halo that runs a quarter longer
+    cone(0.55, 0.62, 3.0, 0.9); cone(0.95, 1.0, 1.7, 0.34); cone(1.6, 1.25, 0.9, 0.09);
+    // a solid motor's halo becomes a broad gray smoke trail: recolored, brighter, and nearly twice as wide
+    if (spec.kind === 'solid') { const m = mats[2]; m.uniforms.uMid.value.set(0.85, 0.8, 0.74); m.uniforms.uTail.value.set(0.5, 0.48, 0.46); m.userData.pw = 0.2; g.children[2].scale.set(1.9, 1.5, 1.9); }
+    // a glow at the exit (a sprite: a flat picture that always faces the camera) and a point light just below it that
+    // colors the nearby hardware and reaches 40 exit radii; both are dark until update() gives them power
+    const glow = new T.Sprite(new T.SpriteMaterial(Object.assign({ map: glowAdd(), color: new T.Color(0, 0, 0) }, ADD))); glow.scale.setScalar(r * 5.5); glow.position.y = -r * 0.5; glow.renderOrder = 6; g.add(glow);
+    const light = new T.PointLight(new T.Color(P.mid[0], P.mid[1], P.mid[2]), 0, r * 40, 2); light.position.y = -r * 2.5; g.add(light);
+    // Shock diamonds once more, as a row of round bright knots on the centerline, one at each bright band of the main
+    // cone and each a little smaller and fainter than the one before. This is how they read in the company's hot-fire
+    // photographs: a string of beads in the exhaust. A plume without diamonds (a solid motor) gets none.
+    // Each knot is two spots: a wide one in the plume's own core color and a small white-hot one at its heart.
+    const knots = []; if (P.dia) for (let k = 0; k <= P.dia; k++) for (const hot of [0, 1]) { const sp = new T.Sprite(new T.SpriteMaterial(Object.assign({ map: glowAdd(), color: new T.Color(0, 0, 0) }, ADD))); sp.scale.setScalar(r * (hot ? 1.05 : 2.5) * (1 - 0.06 * k)); sp.position.y = -(0.143 + k) / P.dia * L; sp.renderOrder = 6; sp.userData.k = k; sp.userData.hot = hot; g.add(sp); knots.push(sp); }
+    g.position.set(spec.pos[0], spec.pos[1], spec.pos[2]); if (spec.rot) g.rotation.set(spec.rot[0], spec.rot[1], spec.rot[2]);
+    // update(time, power): time in seconds, power 0 to 1. Sets every layer's clock and brightness, the glow's color,
+    // the light's strength, which flickers by 10 percent, and the brightness of each knot.
+    g.userData.update = (time, power) => { for (const m of mats) { m.uniforms.uTime.value = time; m.uniforms.uPower.value = power * m.userData.pw; } glow.material.color.setRGB(P.mid[0] * power * 0.5, P.mid[1] * power * 0.5, P.mid[2] * power * 0.5); light.intensity = power * 1.6 * (0.9 + 0.1 * Math.sin(time * 31));
+      for (const sp of knots) { const k = sp.userData.k, a = power * Math.max(P.power, 0.85) * (sp.userData.hot ? 1.5 : 1.25) * Math.exp(-k * 0.24) * (0.85 + 0.15 * Math.sin(time * 37 + k * 1.7)); if (sp.userData.hot) sp.material.color.setRGB(a, a * 0.97, a * 0.9); else sp.material.color.setRGB(P.core[0] * a, P.core[1] * a * 0.86, P.core[2] * a * 0.62); } };
+    g.visible = false; return g;
+  }
+  // glowing gas inside a chamber or bore, seen when the model is cut open while firing; pts is the inner contour [[r, y], ...]
+  // (The same shader as the plume with no diamonds and a very soft edge, in the mid and tail colors of the given
+  // propellant kind. It starts hidden. The model's builder adds it to the model and to model.flames; the stage shows
+  // it and sets its brightness while the engine fires. flat = 1 keeps it equally bright along its length.)
+  function flame(pts, kind, flat) { const P = PLUMES[kind] || PLUMES.kerolox; const m = new T.ShaderMaterial(Object.assign({ vertexShader: PLUME_VS, fragmentShader: PLUME_FS, side: T.DoubleSide }, ADD, { uniforms: { uTime: { value: 0 }, uPower: { value: 0 }, uDia: { value: 0 }, uSoft: { value: 0.55 }, uIn: { value: 0.0 }, uFlat: { value: flat || 0 }, uCore: { value: new V3(1, 0.97, 0.88) }, uMid: { value: new V3(P.mid[0], P.mid[1], P.mid[2]) }, uTail: { value: new V3(P.tail[0], P.tail[1], P.tail[2]) } } })); const mesh = new T.Mesh(lathe(pts, 48), m); mesh.renderOrder = 3; mesh.visible = false; return mesh; }
+
+  /* ----- studio environment: softboxes rendered once into a prefiltered map, so metal has something to reflect ----- */
+  /* Polished metal has almost no color of its own: it shows what is around it. So a small studio that is never seen
+     directly is built here: a dark dome 60 m in radius, graded from charcoal overhead to black underfoot, and five
+     softboxes (plain bright rectangles, like a photographer's lights), each turned to face the center: a large white
+     one overhead, a tall cool strip to the left, a tall warm strip to the right, a low wide fill in front and a blue
+     panel behind. softbox(w, h, pos, color, k): width and height in meters, position, color and brightness.
+     The studio is then photographed once in every direction and blurred in steps ("prefiltered"), so a rough metal
+     reflects a soft version of it and a smooth metal a sharp one. The result is used as scene.environment. */
+  function makeEnv(renderer) {
+    const pm = new T.PMREMGenerator(renderer), s = new T.Scene();
+    const dome = canvasTex('envdome', 16, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#20242c'); gr.addColorStop(0.45, '#0d0f14'); gr.addColorStop(0.55, '#07080b'); gr.addColorStop(1, '#030304'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    s.add(new T.Mesh(new T.SphereGeometry(60, 32, 16), new T.MeshBasicMaterial({ map: dome, side: T.BackSide })));
+    const softbox = (w, h, pos, color, k) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(k), side: T.DoubleSide })); m.position.set(pos[0], pos[1], pos[2]); m.lookAt(0, 0, 0); s.add(m); };
+    softbox(34, 16, [0, 34, 12], 0xffffff, 6); softbox(9, 40, [-36, 6, 10], 0xbcd2ff, 4.2); softbox(9, 34, [34, 4, -14], 0xffc79c, 3.6); softbox(46, 5, [0, -4, 38], 0xffffff, 1.5); softbox(14, 14, [14, 10, -36], 0x9fb8ff, 2.2);
+    const rt = pm.fromScene(s, 0.035); pm.dispose(); return rt.texture;
+  }
+
+  /* ----- stage -----
+     createStage(canvas) sets up everything needed to show one Model on a canvas and returns the stage object st that
+     the rest of the page drives. The page has one stage (APP.stage, created in 90-boot.js). In order below: the
+     renderer and camera, the lights, the grid floor, the soft shadow, the person for scale, the cutaway plane, the
+     state, and then the methods.
+
+     The camera rig. The camera always looks at one point (x, y, z) from a distance d, from a direction given by two
+     angles in radians:
+       th   heading: how far around the model the camera has walked (0 looks from the +z side)
+       ph   tilt, measured down from straight overhead: 0 looks straight down and pi / 2 (1.57) is level with the
+            model; the starting value 1.32 looks slightly down on it
+     st.tgt is where the camera should be and st.rig where it is. Every frame the rig closes part of the gap (st.damp
+     per second), so every move is smooth and nothing snaps. cx and cy say where on the screen the look-at point
+     should land, as fractions of the window, so that the model can sit in the free area beside a panel of text.
+
+     The rest of the state:
+       W, H               the canvas size in CSS pixels;  time: seconds this stage has run
+       fire, ex, cut      how far hot fire, the exploded view and the cutaway have got, each 0 to 1;
+       fireT, exT, cutT   their targets. The current values chase the targets in update().
+       exRate             the speed of an explode move, as a fraction of the full move per second
+       zoom, zoomT        the visitor's zoom and its target (1 is fitted, 2 is twice as close)
+       spin               the idle turn rate in radians per second (0.14 is one turn in about 45 seconds)
+       userAt             when the visitor last dragged or scrolled the view, in ms on the same clock update() is given
+       frame              the free rectangle the model should sit in, as fractions of the window (see setFrame)
+       frameFire          how much of the plume the camera makes room for while firing, 0 to 1
+     Callers may also set: pad (the margin around the model; 1.14, that is 14 percent, when not set), sway ({ c, a, w }:
+     rock a radians either side of heading c at w radians per second in place of the idle turn), lockView (fit the
+     width that actually faces the camera), fireGain (plume brightness, 1 when not set), figure and figureAt (the
+     person for scale). */
+  // the person-for-scale mesh of the stage most recently created
+  let st_fig = null;
+  function createStage(canvas) {
+    // The renderer: smooth edges, a transparent background so the page's sky shows through, and at most 2 device
+    // pixels per CSS pixel. Colors go out as sRGB through a filmic tone curve, which rolls very bright values (the
+    // plume) off toward white the way a camera does. localClippingEnabled allows the cutaway plane.
+    const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.localClippingEnabled = true; renderer.setClearColor(0x000000, 0);
+    // Cast shadows: the key light throws them, softened at the edge, onto the parts themselves and onto the floor.
+    // They are left off when the picture is being drawn by software in place of a graphics card (the headless
+    // browser the capture tools use, or a machine with no usable card), where they would cost seconds a frame.
+    const soft = (() => { try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|software|basic render/i.test(String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '')); } catch (e) { return false; } })();
+    renderer.shadowMap.enabled = !soft; renderer.shadowMap.type = T.PCFSoftShadowMap;
+    // the scene, lit mostly by reflections of the studio environment
+    const scene = new T.Scene(); scene.environment = makeEnv(renderer);
+    // A field of view of 30 degrees from top to bottom: a long lens, so the hardware is drawn with little perspective
+    // distortion, like a product photograph. Nothing nearer than 2 cm or farther than 400 m is drawn.
+    const camera = new T.PerspectiveCamera(30, 1, 0.02, 400);
+    // three lights: a warm key from the upper front right, a cool rim from behind on the left that picks out edges,
+    // and a faint fill that is bluish from above and brown from below. The key is the one light that casts shadows;
+    // place() aims it at each model and sizes its shadow picture (4096 pixels square) to that model.
+    const key = new T.DirectionalLight(0xfff0dc, 1.05); key.position.set(4, 7, 5); key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -0.0003; scene.add(key.target); const rim = new T.DirectionalLight(0x7fb0ff, 1.1); rim.position.set(-6, 3, -5); const hemi = new T.HemisphereLight(0x9db4d8, 0x16110c, 0.2); scene.add(key, rim, hemi);
+    // The floor: one square, drawn by its own small shader as a drafting grid. There is a fine line every uCell and a
+    // heavier one every fifth cell, and the grid fades out toward the edge of the square, so it has no visible border.
+    // uCell is a fraction of the square's width (place() sets it from meters). uFade dims the grid while the engine
+    // fires. Inside the shader, fwidth() measures how much of a cell one pixel covers, which keeps the lines about one
+    // pixel wide whether they are near or far.
+    const floor = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uColor: { value: new T.Color(0x7f93b5) }, uCell: { value: 0.25 }, uFade: { value: 1 } },
+      vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 uColor; uniform float uCell, uFade; varying vec2 vP; float grid(vec2 p, float c){ vec2 g = abs(fract(p / c - 0.5) - 0.5) / fwidth(p / c); return 1.0 - min(min(g.x, g.y), 1.0); } void main(){ float r = length(vP) * 2.0; float a = (grid(vP, uCell) * 0.20 + grid(vP, uCell * 5.0) * 0.30) * smoothstep(1.0, 0.15, r) * uFade; gl_FragColor = vec4(uColor, a); }' }));
+    // fwidth() needs the derivatives extension. The square is laid flat and drawn before everything else.
+    floor.material.extensions = { derivatives: true }; floor.rotation.x = -Math.PI / 2; floor.renderOrder = -2; scene.add(floor);
+    // On the floor: a soft dark spot under the model, which grounds it, and over that a clear sheet that shows only
+    // the shadows the key light casts on it (the model's own outline, and the person's).
+    const shadow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false, opacity: 0.5 })); shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = -1; scene.add(shadow);
+    const ground = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShadowMaterial({ opacity: 0.5, depthWrite: false })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.renderOrder = -1; scene.add(ground);
+    /* The person for scale: an astronaut in an orange pressure suit with a white helmet and a dark visor, after the
+       figure that stands beside the engine in the company's own rendering. It is built from simple solids, 1.85 m to
+       the top of the helmet, with its feet at the origin and facing +z: boots, legs, hips and torso, a pack on the
+       back, two harness straps, arms with a dark ring at each wrist, gloves, a metal neck ring, the helmet and the
+       visor (a patch of a slightly larger ball across the front). The suit is matte cloth, the helmet gloss paint and
+       the visor near-mirror black. It casts and catches shadows like the hardware. */
+    const figure = (() => { const g = new T.Group(), S = (color, rough, metal, env) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal || 0, envMapIntensity: env == null ? 0.35 : env });
+      const suit = S(0xa83204, 0.93), dark = S(0x17171a, 0.82), white = S(0xe6e6e2, 0.2, 0, 0.9), visor = S(0x040507, 0.05, 0.3, 1.5), metal = S(0xaeb2b8, 0.3, 1, 1), strap = S(0x5e1c03, 0.86);
+      const add = (geo, m, pos, rot, scl) => { const x = new T.Mesh(geo, m); if (pos) x.position.set(pos[0], pos[1], pos[2]); if (rot) x.rotation.set(rot[0], rot[1], rot[2]); if (scl) x.scale.set(scl[0], scl[1], scl[2]); x.castShadow = x.receiveShadow = true; g.add(x); return x; };
+      const limb = (a, b, r0, r1, m) => between(add(new T.CylinderGeometry(r1, r0, 1, 18), m), a, b);
+      for (const sx of [-1, 1]) {
+        add(box(0.115, 0.1, 0.29), dark, [sx * 0.105, 0.05, 0.035]); add(cyl(0.062, 0.2, 16), dark, [sx * 0.105, 0.2, -0.02]);                    // boot
+        limb([sx * 0.105, 0.27, -0.02], [sx * 0.12, 0.6, 0], 0.088, 0.105, suit); add(sphere(0.108), suit, [sx * 0.12, 0.59, 0]); limb([sx * 0.12, 0.58, 0], [sx * 0.115, 0.98, -0.01], 0.108, 0.125, suit);   // shin, knee, thigh
+        add(sphere(0.105), suit, [sx * 0.265, 1.42, -0.01]); limb([sx * 0.265, 1.42, -0.01], [sx * 0.31, 1.13, -0.02], 0.085, 0.095, suit); add(sphere(0.088), suit, [sx * 0.31, 1.13, -0.02]);          // shoulder, upper arm, elbow
+        limb([sx * 0.31, 1.13, -0.02], [sx * 0.3, 0.9, 0.09], 0.07, 0.085, suit); limb([sx * 0.3, 0.915, 0.083], [sx * 0.3, 0.885, 0.097], 0.079, 0.079, dark); add(sphere(0.07), suit, [sx * 0.298, 0.81, 0.125], null, [0.85, 1.25, 0.9]);   // forearm, wrist ring, glove
+        add(box(0.036, 0.52, 0.014), strap, [sx * 0.09, 1.25, 0.2], [0.05, 0, sx * 0.16]); }                                                    // harness strap
+      add(cyl(0.205, 0.2, 24, 0.19), suit, [0, 1.0, -0.01]); add(cyl(0.19, 0.42, 24, 0.225), suit, [0, 1.27, -0.01]); add(sphere(0.225), suit, [0, 1.47, -0.01], null, [1, 0.42, 0.85]);   // hips, torso, yoke
+      add(box(0.3, 0.44, 0.15), suit, [0, 1.26, -0.21]); add(box(0.26, 0.2, 0.12), suit, [0, 1.53, -0.2]); add(cyl(0.032, 0.014, 16), dark, [-0.1, 1.2, 0.214], [Math.PI / 2, 0, 0]);       // pack, its upper roll, a chest fitting
+      add(cyl(0.135, 0.05, 28), metal, [0, 1.56, 0]); add(sphere(0.158), white, [0, 1.69, 0]);                                                 // neck ring, helmet
+      add(new T.SphereGeometry(0.1612, 36, 20, Math.PI / 2 - 1.15, 2.3, 0.72, 1.2), visor, [0, 1.69, 0.004]);                                  // visor
+      g.visible = false; scene.add(g); return g; })(); st_fig = figure;
+    // The figure above is a stand-in. FIGURE (21-figure.js) replaces it with NASA's model of the suit as soon as that
+    // has been fetched, and from then on poses it and dresses it with patches.
+    if (typeof FIGURE !== 'undefined') FIGURE.attach(figure);
+    /* A display stand for a small upright product (the Explorer asks for it with st.pedestal): a base, a column and a
+       plate, which place() sizes so that the middle of the product stands at about waist height beside the person,
+       not down at the knees. */
+    const stand = new T.Group(); { const sm2 = mat('steelD'), bk = mat('black'), add = (geo, m, y) => { const x = new T.Mesh(geo, m); x.position.y = y; x.castShadow = x.receiveShadow = true; stand.add(x); return x; };
+      stand.userData = { base: add(cyl(0.3, 0.03, 40), bk, 0.015), col: add(cyl(0.055, 1, 24), sm2, 0.5), top: add(cyl(1, 0.025, 48), bk, 0) }; } stand.visible = false; scene.add(stand);
+    /* ----- backdrops: a real place around the product -----
+       st.setBackdrop(spec) stands the product in a surround photograph: a picture of a whole place, all the way round
+       and from straight up to straight down, taken from about head height. Three things make it sit there.
+         1. The place itself. A large ball around the camera is painted by a small shader. For each pixel it follows
+            the line of sight until it meets either the ground (a flat disc 60 m across, level with the stage floor)
+            or a dome over it, and asks which direction that point lies in as seen from where the photograph was
+            taken (1.5 m above the middle of the disc). That direction picks the color out of the photograph. The
+            result is that the photograph's ground lies on the stage floor at true size, so the product stands on
+            it and the far hills stay far.
+         2. The light. The same photograph, blurred into a lighting map (PMREM), replaces the studio as what every
+            surface reflects and is lit by, so polished metal mirrors the real sky and ground.
+         3. The sun. The key light is turned to where the photograph's sun is (spec.sun) and takes its color and
+            strength, so the cast shadows fall the way the scene's own shadows do.
+       spec is one entry of data/backdrops.json: { key, file, sun: [x, y, z], light: { gain, exposure, sun, color,
+       fill } }. null goes back to the studio. Photographs are loaded when first asked for and kept; while one is
+       loading the studio stays. The floor grid and the soft spot under the model are hidden in a backdrop. */
+    const bkMat = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: { map: { value: null }, uC: { value: new V3() }, uH: { value: 1.5 }, uR: { value: 60 }, uGain: { value: 1 } },
+      vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: 'uniform sampler2D map; uniform vec3 uC; uniform float uH, uR, uGain; varying vec3 vW; void main(){ vec3 ro = cameraPosition - uC; vec3 rd = normalize(vW - cameraPosition); vec3 oc = ro - vec3(0.0, uH, 0.0); float b = dot(oc, rd); float h = max(b * b - (dot(oc, oc) - uR * uR), 0.0); float t = -b + sqrt(h);' +
+        ' if (rd.y < -0.0001) { float tg = -ro.y / rd.y; vec3 pg = ro + rd * tg; if (tg > 0.0 && dot(pg.xz, pg.xz) < uR * uR) t = min(t, tg); }' +
+        ' vec3 d = normalize(ro + rd * t - vec3(0.0, uH, 0.0)); vec2 uv = vec2(atan(d.z, d.x) * 0.15915494 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.31830989 + 0.5); gl_FragColor = vec4(texture2D(map, uv).rgb * uGain, 1.0); }' });
+    bkMat.toneMapped = false; const bkMesh = new T.Mesh(new T.SphereGeometry(1, 48, 24), bkMat); bkMesh.scale.setScalar(300); bkMesh.renderOrder = -10; bkMesh.frustumCulled = false; bkMesh.visible = false; scene.add(bkMesh);
+    const studioEnv = scene.environment, BK = {};
+    // the cutaway plane; update() aims and moves it while a cut is open
+    const clip = new T.Plane(new V3(0, 0, -1), 0);
+    // the stage object: state first (described above createStage), then the methods
+    const st = { renderer, scene, camera, floor, model: null, plume: null, W: 1, H: 1, time: 0, fire: 0, fireT: 0, ex: 0, exT: 0, exRate: 0.9, cut: 0, cutT: 0, userAt: -1e9, frame: { x0: 0, y0: 0, x1: 1, y1: 1 }, zoom: 1, zoomT: 1,
+      rig: { th: 0.7, ph: 1.32, d: 5, x: 0, y: 0, z: 0, cx: 0.5, cy: 0.5 }, tgt: { th: 0.7, ph: 1.32, x: 0, y: 0, z: 0, cx: 0.5, cy: 0.5 }, spin: 0.14, damp: 2.6, frameFire: 0.5 };
+    // the canvas changed size: w and h in CSS pixels
+    st.resize = (w, h) => { st.W = w; st.H = h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+    // the free rectangle (CSS pixels) the model should sit in; panels cover the rest
+    // (kept as fractions of the window; the camera then aims so the model's center lands in the middle of it)
+    st.setFrame = (x0, y0, x1, y1) => { st.frame = { x0: x0 / st.W, y0: y0 / st.H, x1: x1 / st.W, y1: y1 / st.H }; st.tgt.cx = (st.frame.x0 + st.frame.x1) / 2; st.tgt.cy = (st.frame.y0 + st.frame.y1) / 2; };
+    // place(): put the floor and the shadow under the current model. span is the model's largest dimension. The floor
+    // lies just under an upright model (1.2 percent of span below it) and well under one lying on its side (16
+    // percent), which therefore floats above the grid; a model that stands on something of its own (a test stand on
+    // a pad) gives the floor's height itself as opt.floorY. Two more cases, both asked for by the Explorer: a short
+    // model lying on its side that the person for scale is holding (st.figPose 'hold') hangs at the height of the
+    // person's forearms, and a small upright one (st.pedestal) is raised on the display stand. The floor square is 10 spans wide, and its grid cell is the
+    // model's own opt.cell in meters (0.1 unless given) divided by that width, because the shader works in fractions
+    // of the square. The shadow is about twice the model's footprint.
+    const KEYDIR = new V3(4, 7, 5).normalize();   // where the key light comes from; a backdrop turns it to its own sun
+    const place = () => { const m = st.model, b = m.box0, c = b.getCenter(new V3()), span = Math.max(b.max.x - b.min.x, b.max.z - b.min.z, b.max.y - b.min.y), lying = !!(m.horizontal || m.opt.horizontal), tall = b.max.y - b.min.y, held = lying && st.figure > 0 && st.figPose === 'hold', lift = st.pedestal && !lying && !m.opt.noCut && tall < 1.45 ? Math.max(0, 0.98 - tall / 2) : 0,
+      gy = m.opt.floorY != null ? m.opt.floorY : held ? b.min.y - 1.21 : lift ? b.min.y - lift : b.min.y - (lying ? span * 0.16 : 0.012 * span);
+      stand.visible = lift > 0.04; if (stand.visible) { const u = stand.userData, rr = Math.max(0.13, Math.min(b.max.x - b.min.x, b.max.z - b.min.z) * 0.3); stand.position.set(c.x, gy, c.z); u.col.scale.y = lift - 0.03; u.col.position.y = (lift - 0.03) / 2 + 0.015; u.top.scale.set(rr, 1, rr); u.top.position.y = lift - 0.0125; }
+      const _unused = 0;
+      floor.position.set(c.x, gy, c.z); floor.scale.setScalar(span * 10); floor.material.uniforms.uCell.value = (m.opt.cell || 0.1) / (span * 10);
+      shadow.position.set(c.x, gy + 0.002, c.z); shadow.scale.set((b.max.x - b.min.x) * 1.9 + span * 0.25, (b.max.z - b.min.z) * 1.9 + span * 0.25, 1);
+      ground.position.set(c.x, gy + 0.003, c.z); ground.scale.setScalar(span * 10); bkMat.uniforms.uC.value.set(c.x, gy, c.z);
+      // The key light keeps its direction and looks at the middle of the model. Its shadow picture covers a box R to
+      // each side: most of the model's span plus room for the person standing beside it. The small offsets (bias)
+      // keep a surface from shadowing itself in stripes; they scale with the box.
+      const R = span * 0.8 + 1.3, cam = key.shadow.camera; key.target.position.copy(c); key.position.copy(c).add(KEYDIR.clone().multiplyScalar(R * 4)); cam.left = cam.bottom = -R; cam.right = cam.top = R; cam.near = R; cam.far = R * 8; cam.updateProjectionMatrix(); key.shadow.normalBias = R * 0.0022; };
+    /* Put a model on the stage, or clear the stage with null. view: { th, ph, pose: 'h' to lay the model on its side }.
+       The old model and its plume are removed; fire, explode and cutaway start again from zero and the zoom from 1.
+       The new model is shown assembled, whole and in its own colors, and gets its plume. The camera's target goes
+       straight to the model, but the rig is started half a radian to one side and 25 percent too far back, so every
+       model arrives with a short swing and push in. */
+    st.setModel = (model, view) => {
+      if (st.model) { scene.remove(st.model.root); if (st.plume) { st.plume.parent && st.plume.parent.remove(st.plume); st.plume = null; } }
+      st.model = model; st.fire = st.fireT = 0; st.ex = st.exT = 0; st.cut = st.cutT = 0; st.clipOn = false; st.zoom = st.zoomT = 1; if (!model) return;
+      scene.add(model.root); model.setPose(!!(view && view.pose === 'h')); model.setExplode(0); model.setClip(null); model.style(null);
+      if (model.plume) { st.plume = makePlume(model.plume); model.group.add(st.plume); }
+      place(); const c = bounds(); st.tgt.x = c.x; st.tgt.y = c.y; st.tgt.z = c.z;
+      if (view) { st.tgt.th = view.th != null ? view.th : st.tgt.th; st.tgt.ph = view.ph != null ? view.ph : st.tgt.ph; }
+      Object.assign(st.rig, { th: st.tgt.th - 0.5, ph: st.tgt.ph, x: st.tgt.x, y: st.tgt.y, z: st.tgt.z, d: st.fitDist() * 1.25 });
+    };
+    st.backdrop = null;
+    st.setBackdrop = (sp) => { st.backdrop = sp || null;
+      if (!sp) { bkMesh.visible = false; scene.environment = studioEnv; key.color.setHex(0xfff0dc); key.intensity = 1.05; rim.intensity = 1.1; hemi.intensity = 0.2; hemi.groundColor.setHex(0x16110c); renderer.toneMappingExposure = 1; KEYDIR.set(4, 7, 5).normalize(); if (st.model) place(); return; }
+      const apply = (e) => { if (st.backdrop !== sp) return; const L = sp.light || {}; bkMat.uniforms.map.value = e.tex; bkMat.uniforms.uGain.value = L.gain || 1; bkMesh.visible = true; scene.environment = e.env;
+        key.color.setHex(L.color || 0xffffff); key.intensity = L.sun == null ? 1.5 : L.sun; rim.intensity = 0.18; hemi.intensity = 0.55 * (L.fill || 1); hemi.groundColor.setHex(0x6b5d4a);   /* the open sky and the bright ground light the shaded sides */ renderer.toneMappingExposure = L.exposure || 0.85; KEYDIR.set(sp.sun[0], sp.sun[1], sp.sun[2]).normalize(); if (st.model) place(); };
+      const have = BK[sp.key]; if (have) { if (have.env) apply(have); return; } BK[sp.key] = {};
+      // a caller may hand over a ready texture (sp.tex, such as a canvas painted at start-up) instead of a picture file
+      const ready = (tex) => { tex.encoding = T.sRGBEncoding; tex.minFilter = tex.magFilter = T.LinearFilter; tex.generateMipmaps = false; tex.wrapS = T.RepeatWrapping; const pm = new T.PMREMGenerator(renderer), env = pm.fromEquirectangular(tex).texture; pm.dispose(); BK[sp.key] = { tex, env }; apply(BK[sp.key]); };
+      if (sp.tex) { ready(sp.tex); return; }
+      new T.TextureLoader().load('img/' + sp.file, (tex) => { tex.encoding = T.sRGBEncoding; tex.minFilter = tex.magFilter = T.LinearFilter; tex.generateMipmaps = false; tex.wrapS = T.RepeatWrapping; const pm = new T.PMREMGenerator(renderer), env = pm.fromEquirectangular(tex).texture; pm.dispose(); BK[sp.key] = { tex, env }; apply(BK[sp.key]); }, undefined, () => { delete BK[sp.key]; }); };
+    st.place = () => { if (st.model) place(); };   // for a caller that has changed what place() depends on (the pose, the person, the stand)
+    st.figPose = null; st.figMarks = null; st.pedestal = false;
+    st.figure = 0; st.figureAt = null;   // 0..1 opacity target for the scale figure; figureAt overrides its x offset
+    // lay the model on its side (true) or stand it up again while it is on the stage; the floor follows
+    st.setPose = (h) => { if (st.model && !!h !== !!st.model.horizontal) { st.model.setPose(h); place(); } };
+    // what the camera should frame right now: assembled box, blended toward the exploded box or the box with the plume
+    // (The blend follows the targets exT and fireT, not the current amounts, so the camera starts to pull back as soon
+    // as an explode or a firing is asked for. Returns the center x, y, z; hy, half the height; wx and wz, half the
+    // footprint each way; and hx, half the footprint's diagonal. bb is one object reused on every call.)
+    const bb = { x: 0, y: 0, z: 0, hy: 1, hx: 1 };
+    // figSpot(): where the person for scale stands. Beside an upright model, 0.5 m off its -x side. Holding a short
+    // model that lies on its side (pose 'hold'): square behind its middle, close enough for it to rest on the forearms. Behind a model that
+    // lies on its side, 0.6 m back from it and a little forward of its middle, which keeps the person out of the exhaust
+    // and lets the model be seen whole in front. st.figureAt, when a caller sets it, gives the x instead.
+    // A pose marked orbit (the moon walk) does not stand anywhere: the person goes round the model in a wide loop, an
+    // ellipse fs.ring = [center x, center z, half-length, half-width] that clears the model by a meter or more; st.figAng
+    // is how far round it has got, and the update below moves it on at a slow walking pace.
+    const fs = { x: 0, z: 0, lying: false, ring: null };
+    function figSpot() { const m = st.model, b0 = m.box0; fs.ring = null; if (typeof FIGURE !== 'undefined' && FIGURE.POSES[st.figPose] && FIGURE.POSES[st.figPose].orbit) { const hx = (b0.max.x - b0.min.x) / 2, hz = (b0.max.z - b0.min.z) / 2, ra = hx + 0.9, rb = Math.max(hz + 1.1, ra * 0.42), an = st.figAng || 0; fs.ring = [(b0.min.x + b0.max.x) / 2, (b0.min.z + b0.max.z) / 2, ra, rb]; fs.lying = false; fs.hold = false; fs.x = fs.ring[0] + ra * Math.sin(an); fs.z = fs.ring[1] + rb * Math.cos(an); return fs; } fs.lying = !!(m.horizontal || m.opt.horizontal); fs.hold = fs.lying && st.figPose === 'hold'; if (fs.hold) { fs.x = (b0.min.x + b0.max.x) / 2 + (m.opt.holdAt || 0); fs.z = (b0.min.z + b0.max.z) / 2 - (0.075 + (b0.max.z - b0.min.z) / 2); } else if (fs.lying) { fs.x = st.figureAt != null ? st.figureAt : b0.min.x + (b0.max.x - b0.min.x) * 0.62; fs.z = b0.min.z - 0.6; } else { fs.x = st.figureAt != null ? st.figureAt : b0.min.x - 0.5; fs.z = (b0.min.z + b0.max.z) / 2; } return fs; }
+    function bounds() { const m = st.model, k = easeIO(st.exT), f = st.exT > 0.02 ? 0 : st.fireT * (st.frameFire == null ? 1 : st.frameFire), a = m.box0, b = k > 0 ? m.box1 : m.boxF, w = k > 0 ? k : f, L = (p, q) => p + (q - p) * w;
+      let x0 = L(a.min.x, b.min.x), x1 = L(a.max.x, b.max.x), y0 = L(a.min.y, b.min.y), y1 = L(a.max.y, b.max.y), z0 = L(a.min.z, b.min.z), z1 = L(a.max.z, b.max.z);
+      if (st.figure > 0 && k === 0) { const f = figSpot(); if (f.ring) { x0 = Math.min(x0, f.ring[0] - f.ring[2] - 0.4); x1 = Math.max(x1, f.ring[0] + f.ring[2] + 0.4); z0 = Math.min(z0, f.ring[1] - f.ring[3] - 0.3); z1 = Math.max(z1, f.ring[1] + f.ring[3] + 0.3); } else { x0 = Math.min(x0, f.x - 0.4); x1 = Math.max(x1, f.x + 0.4); z0 = Math.min(z0, f.z - 0.3); } y0 = Math.min(y0, floor.position.y); y1 = Math.max(y1, floor.position.y + 1.9); }   // room for the person for scale
+      bb.x = (x0 + x1) / 2; bb.y = (y0 + y1) / 2; bb.z = (z0 + z1) / 2; bb.hy = (y1 - y0) / 2; bb.hx = Math.hypot(x1 - x0, z1 - z0) / 2; bb.wx = (x1 - x0) / 2; bb.wz = (z1 - z0) / 2; return bb; }
+    // How far back the camera must sit for the model to fill the frame. hx is the half-width the camera sees: for a
+    // free-spinning model the worst case (the diagonal of its footprint); for a locked or swaying view the width
+    // actually presented, so a long motor seen side-on is fitted to its true length. st.pad is the margin left around it.
+    //
+    // The math. A camera whose field of view is fov from top to bottom sees, at a distance d, a half-height of
+    // d x tan(fov / 2), and a half-width of that times the picture's aspect ratio (width over height). The model is
+    // only allowed the free frame, which is a fraction fh of the window's height and fw of its width, so the distance
+    // has to be the larger of
+    //     vy / (tan x fh)             to fit the height
+    //     hx / (tan x aspect x fw)    to fit the width
+    // then times the margin and divided by the visitor's zoom. All lengths are meters. vy is the half-height as the
+    // camera sees it: the model's true half-height shortened by the tilt (x sin ph), plus what the footprint adds
+    // when the camera looks down on it (x cos ph, trimmed to 0.8 of that). For a locked or swaying view the width
+    // presented at heading th is |wx cos th| + |wz sin th|, plus the little more that a sway of a radians swings
+    // into view. With no model the answer is 5 m.
+    st.fitDist = () => { if (!st.model) return 5; const b = bounds(), sw = st.sway, th = sw ? sw.c : st.tgt.th, hx = st.lockView || sw ? Math.abs(b.wx * Math.cos(th)) + Math.abs(b.wz * Math.sin(th)) + (sw ? Math.min(b.wx, b.wz) * Math.sin(sw.a) : 0) : b.hx;
+      const tan = Math.tan(camera.fov * DEG / 2), fw = st.frame.x1 - st.frame.x0, fh = st.frame.y1 - st.frame.y0, ph = st.tgt.ph, vy = b.hy * Math.abs(Math.sin(ph)) + (sw ? Math.min(b.wx, b.wz) : b.hx) * Math.abs(Math.cos(ph)) * 0.8; return Math.max(vy / (tan * fh), hx / (tan * camera.aspect * fw)) * (st.pad || 1.14) / st.zoom; };
+    // view({ th, ph, zoom, spin }): aim the camera; give any of the four and the rig eases there
+    st.view = (v) => { if (v.th != null) st.tgt.th = v.th; if (v.ph != null) st.tgt.ph = v.ph; if (v.zoom != null) st.zoomT = v.zoom; if (v.spin != null) st.spin = v.spin; };
+    // explode(t, rate): ask for an explode amount t (0 to 1), optionally at a new speed (share of the move per second)
+    st.explode = (t, rate) => { st.exT = clamp01(t); if (rate) st.exRate = rate; };
+    // light the engine or shut it down; open or close the cutaway. Both only set a target that update() eases toward.
+    st.setFire = (on) => { st.fireT = on ? 1 : 0; };
+    st.setCut = (on) => { st.cutT = on ? 1 : 0; };
+    /* Advance the stage by dt seconds; now is the page's clock in ms. Called once a frame, before render().
+       k is the share of any remaining gap to close in this frame: 1 - exp(-dt x damp). Written this way the easing
+       takes the same time whatever the frame rate. r is the rig (where the camera is) and g its target. */
+    st.update = (dt, now) => {
+      st.time += dt; st.nowMs = now; const m = st.model, k = 1 - Math.exp(-dt * st.damp), r = st.rig, g = st.tgt;
+      // idle motion: a slow turn, or with st.sway = { c, a, w } a gentle rock of a radians about heading c (keeps a long model side-on)
+      // (either waits until st.pause milliseconds, 4 seconds unless set, after the visitor last touched the view; the
+      // rock then picks up where it left off and the camera glides back onto it)
+      const idle = now - st.userAt > (st.pause || 4000); if (st.sway) { if (idle) { st.swayT = (st.swayT || 0) + dt; g.th = st.sway.c + st.sway.a * Math.sin(st.swayT * st.sway.w); } } else if (idle) g.th += st.spin * dt;
+      st.zoom += (st.zoomT - st.zoom) * k;
+      if (m) {
+        // explode: move at the steady rate exRate toward the target and reposition the parts
+        if (Math.abs(st.ex - st.exT) > 1e-4) { const step = dt * st.exRate; st.ex = Math.abs(st.exT - st.ex) <= step ? st.exT : st.ex + Math.sign(st.exT - st.ex) * step; m.setExplode(st.ex); }
+        // keep the camera aimed at the middle of whatever is being framed
+        const c = bounds(); g.x = c.x; g.y = c.y; g.z = c.z;
+        // fire: builds over a second or so and dies away about twice as fast; an exploded engine cannot fire
+        const fT = st.ex > 0.02 ? 0 : st.fireT; st.fire += (fT - st.fire) * (1 - Math.exp(-dt * (fT > st.fire ? 1.6 : 3.5)));
+        // the plume and the flames inside a cutaway follow the fire level; fireGain lets a caller dim them, and a
+        // model may throttle its own plume through fireScale (a solid motor does, as its grain burns out)
+        const fg = st.fireGain == null ? 1 : st.fireGain; if (st.plume) { st.plume.visible = st.fire > 0.01; if (st.plume.visible) st.plume.userData.update(st.time, st.fire * fg * (m.fireScale == null ? 1 : m.fireScale)); }
+        for (const f of m.flames) { f.visible = st.fire > 0.01; f.material.uniforms.uTime.value = st.time; f.material.uniforms.uPower.value = st.fire * 0.9 * fg; }
+        // the grid dims to 45 percent at full power so the plume stands out
+        floor.material.uniforms.uFade.value = 1 - 0.55 * st.fire;
+        // the person for scale (never shown beside an exploded model) stands where figSpot() says, feet on the floor,
+        // turned toward the model and a little toward the front.
+        // While the person is shown the camera frames the two together (see bounds).
+        figure.visible = st.figure > 0 && st.ex <= 0.02;
+        if (figure.visible) { const f = figSpot(); figure.position.set(f.x, floor.position.y, f.z); figure.rotation.y = f.hold ? 0 : f.lying ? 0.3 : Math.PI / 2 - 0.5;
+          // on a loop: face along it, and move on at about half a meter a second (the angle moves faster where the loop is tighter)
+          if (f.ring) { const an = st.figAng || 0, vx = f.ring[2] * Math.cos(an), vz = -f.ring[3] * Math.sin(an); figure.rotation.y = Math.atan2(vx, vz); st.figAng = an + dt * 0.5 / Math.max(0.3, Math.hypot(vx, vz)); } if (typeof FIGURE !== 'undefined') { FIGURE.pose(st.figPose || 'stand'); FIGURE.marks(st.figMarks); FIGURE.update(dt, st.time); } }
+        // parts marked glow heat up with the fire
+        m.setHeat(st.fire);
+        // Cutaway. st.cut eases toward its target; once it has closed again the plane is taken off the model. While
+        // it is open the model is clipped by one flat plane and nothing on the camera's side of that plane is drawn.
+        if (Math.abs(st.cut - st.cutT) > 1e-3 || st.cut > 0) { st.cut += (st.cutT - st.cut) * (1 - Math.exp(-dt * 3)); if (st.cut < 0.004 && st.cutT === 0) { st.cut = 0; if (st.clipOn) { m.setClip(null); st.clipOn = false; } } else { if (!st.clipOn) { m.setClip([clip]); st.clipOn = true; }
+          // the cut plane faces the camera and sweeps from the near side of the model to its axis
+          // ax is the model's long axis as it lies in the world (y unless the model says otherwise, turned with the
+          // pose) and cdir the direction from the model toward the camera, from th and ph. n is cdir with its
+          // component along the axis taken out: the sideways direction that faces the camera most squarely, so the
+          // cut always runs lengthwise through the centerline whichever way the view is turned. The plane stands a
+          // distance d in front of the axis along n. d starts at reach (half the model's largest dimension, so
+          // nothing is cut) and shrinks to zero (a section through the centerline) as st.cut goes to 1. three.js
+          // keeps what lies on a plane's positive side, hence the reversed normal.
+          const ax = (m.axisDir || new V3(0, 1, 0)).clone().applyQuaternion(m.root.quaternion).normalize(), cdir = new V3(Math.sin(r.ph) * Math.sin(r.th), Math.cos(r.ph), Math.sin(r.ph) * Math.cos(r.th)), n = cdir.addScaledVector(ax, -cdir.dot(ax)).normalize();
+          const reach = Math.max(m.box0.max.x - m.box0.min.x, m.box0.max.z - m.box0.min.z, m.box0.max.y - m.box0.min.y) * 0.5; const ctr = m.axisPoint ? m.axisPoint.clone().applyMatrix4(m.group.matrixWorld) : m.box0.getCenter(new V3()); const d = reach * (1 - st.cut); clip.normal.copy(n).negate(); clip.constant = n.dot(ctr) + d; } }
+        // a model may ask to be called on every frame, with the fire level, the frame time, the clock and the cutaway
+        // plane (null while the model is whole): the solid motor uses it to burn its grain back and to draw the cut
+        // face of the propellant
+        if (m.onFrame) m.onFrame(st.fire, dt, st.time, st.clipOn ? clip : null);
+        // rotors turn slowly at rest and fast when firing: rate x (0.15 + fire) radians per second, about y by default
+        for (const s of m.spin) s.obj.rotation[s.axis || 'y'] += dt * s.rate * (0.15 + st.fire);
+      } else { figure.visible = false; }
+      ground.visible = !!m; shadow.visible = !!m && !bkMesh.visible; floor.visible = !bkMesh.visible; if (!m) stand.visible = false;
+      // Ease the rig toward its target, then put the camera on a sphere of radius d around the look-at point:
+      //     x = d sin(ph) sin(th)     y = d cos(ph)     z = d sin(ph) cos(th)
+      // d itself eases toward fitDist(), which is what keeps the model fitted while it explodes, fires or the window
+      // changes shape.
+      const dth = g.th - r.th; r.th += dth * k; r.ph += (g.ph - r.ph) * k; r.x += (g.x - r.x) * k; r.y += (g.y - r.y) * k; r.z += (g.z - r.z) * k; r.cx += (g.cx - r.cx) * k; r.cy += (g.cy - r.cy) * k; r.d += (st.fitDist() - r.d) * k;
+      camera.position.set(r.x + r.d * Math.sin(r.ph) * Math.sin(r.th), r.y + r.d * Math.cos(r.ph), r.z + r.d * Math.sin(r.ph) * Math.cos(r.th)); camera.lookAt(r.x, r.y, r.z); if (bkMesh.visible) bkMesh.position.copy(camera.position);
+      // Slide the picture, not the camera: setViewOffset shifts the rendered window sideways and up or down so the
+      // look-at point lands at (cx, cy) of the screen and not in the middle. Turning the camera to do the same would
+      // lean the model's upright lines; sliding the window keeps them upright.
+      camera.setViewOffset(st.W, st.H, (0.5 - r.cx) * st.W, (0.5 - r.cy) * st.H, st.W, st.H); camera.updateMatrixWorld();
+      // A caller may take the camera over. st.direct(dt, parts) is called last on every frame with the stage's own
+      // pieces (camera, lights, the shadow-catching ground, the backdrop ball and its material, the sun's direction),
+      // and may put the camera wherever it likes. The motor design game flies its cameras this way.
+      if (st.direct) st.direct(dt, PARTS);
+    };
+    // draw the frame
+    // st.draw, when a caller sets it, draws the frame in place of the plain call (the game draws the Earth behind the scene first)
+    const PARTS = { renderer, scene, camera, key, rim, hemi, ground, shadow, floor, bkMesh, bkMat, KEYDIR };
+    st.render = () => { if (st.draw) st.draw(renderer, scene, camera); else renderer.render(scene, camera); };
+    // project(v): where a point of the 3D world lands on the screen, in CSS pixels from the top left. behind is true
+    // when the point is behind the camera or beyond its far limit. 22-callouts.js uses this to pin labels to parts.
+    // pv is a scratch vector.
+    const pv = new V3();
+    st.project = (v) => { pv.copy(v).project(camera); return { x: (pv.x * 0.5 + 0.5) * st.W, y: (-pv.y * 0.5 + 0.5) * st.H, behind: pv.z > 1 }; };
+    // pick(x, y): the part under a point of the screen (CSS pixels), or null. A ray is cast from the camera through
+    // that point (ndc is the point rescaled to -1..1 across and up the screen) and its hits are walked nearest first,
+    // passing over ghosted and hidden parts and anything on the removed side of the cutaway: the cut is made when
+    // the picture is drawn, so the removed half is still there for a ray to hit.
+    const ray = new T.Raycaster(), ndc = new T.Vector2();
+    st.pick = (x, y) => { if (!st.model) return null; ndc.set(x / st.W * 2 - 1, -(y / st.H) * 2 + 1); ray.setFromCamera(ndc, camera); const hits = ray.intersectObjects(st.model.group.children, true);
+      for (const h of hits) { const p = h.object.userData.part; if (p && !p.ghost && h.object.visible && !(st.clipOn && !p.noClip && clip.distanceToPoint(h.point) < 0)) return p; } return null; };
+    // pointer control: drag to orbit, wheel or pinch to zoom
+    // attach(el, onTap): listen on the element el. A drag turns the camera 0.006 radians for each pixel sideways and
+    // tilts it 0.005 for each pixel up or down; the tilt is held between 0.25 and 2.6 radians so the view cannot flip
+    // over the top or dive far under the floor. A press that moves less than 6 pixels in all is a tap and is handed
+    // to onTap (the Explorer uses it to select a part). With two fingers down, the zoom follows the change in the
+    // distance between them. The wheel zooms by a steady ratio per notch. Zoom is held between 0.5 and 4. Dragging
+    // and the wheel stamp st.userAt, which holds off the idle turn. pts holds the pointers now down, by id.
+    st.attach = (el, onTap) => { let drag = null; const pts = new Map(); let pinch = 0;
+      el.addEventListener('pointerdown', (e) => { pts.set(e.pointerId, e); drag = { x: e.clientX, y: e.clientY, moved: 0 }; el.setPointerCapture && el.setPointerCapture(e.pointerId); });
+      el.addEventListener('pointermove', (e) => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
+        if (pts.size === 2) { const [a, b] = [...pts.values()], dd = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch) st.zoomT = Math.max(0.5, Math.min(4, st.zoomT * dd / pinch)); pinch = dd; if (drag) drag.moved += 99; return; }
+        if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); st.tgt.th -= dx * 0.006; st.tgt.ph = Math.max(0.25, Math.min(2.6, st.tgt.ph - dy * 0.005)); st.userAt = st.nowMs || 0; });
+      const up = (e) => { pts.delete(e.pointerId); pinch = 0; if (drag && drag.moved < 6 && onTap) onTap(e); drag = null; };
+      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+      el.addEventListener('wheel', (e) => { e.preventDefault(); st.zoomT = Math.max(0.5, Math.min(4, st.zoomT * Math.exp(-e.deltaY * 0.0012))); st.userAt = st.nowMs || 0; }, { passive: false }); };
+    return st;
+  }
+  // what the rest of the page may use (K3.T is three.js itself, for the few places that need it directly)
+  return { T, V3, DEG, mat, tex, flame, lathe, shell, nozzleProfile, slice, offset, pipe, bentCurve, cyl, box, torus, sphere, between, bolts, blades, starShape, ringShape, extrude, Model, createStage, easeIO, clamp01, PLUMES };
+})();
+
+</script>
+<script>
+/* ----------------------------------------------------------------------------------------------------------------------
+   LEAP Space Logistics Live View - Engine Lab
+   rocket3d.js - the designed vehicle in 3D on a desert test stand: turn, zoom, cut away, explode, hot fire
+
+   Author:        Chad Burge
+   Created:       2026-12-17
+   Repository:    github.com/chadburge/leap-live-view (private) - working copy C:\Users\chadd\dev\leap-live-view
+   Project:       a live wall display for LEAP (Broomfield, Colorado): the small-launch market, the point-to-point
+                  logistics concept, LEAP's vehicles and network, and the industry around them, built from public data
+   This file:     Defines ROCKET3D for the Engine Lab page (build/lab.html). ROCKET3D.sync(d, r) is called by the lab's
+                  render() with the design d and the model result r; it builds, or rebuilds when the design changes, a
+                  vehicle of the chosen class around the designed engine (the bell from the lab's own throat and exit
+                  diameters, the pumps or pressurant the chosen cycle calls for) and stands it on an illustrative desert
+                  test stand: concrete pad and flame trench, a hold-down thrust frame, a lattice service tower with
+                  platforms and umbilical arms, cable bundles down to a junction box, propellant lines from a LOX dewar
+                  and a fuel tank, a gas-bottle rack, floodlights and a camera. Everything is drawn from primitives with
+                  the K3 kit (kit3d.js); there are no model files. The sky and the desert around the pad are painted on a
+                  canvas at start-up and wrapped around the scene as the backdrop and the reflection environment.
+                  Views: assembled, cutaway (a plane sweeps to the centerline and the tanks show their propellant),
+                  exploded (the parts move apart along the axis, the fairing opens sideways), and hot fire (the plume
+                  from the kit). Drag to turn, wheel or pinch to zoom, click a part for its name and what it does.
+                  Proportions are representative and the stand is generic: none of it is LEAP design data.
+   Depends on:    three.js r128 (THREE) and kit3d.js (K3), loaded by the page before this script.
+   Ownership:     Copyright (c) 2026 Chad Burge. All rights reserved. This code is my own work; any use, copying or
+                  redistribution requires my written permission (see LICENSE).
+   ------------------------------------------------------------------------------------------------------------------ */
+const ROCKET3D = (() => {
+  const T = K3.T, V3 = K3.V3, PI = Math.PI, { shell, lathe, nozzleProfile, offset, pipe, cyl, box, torus, sphere, between, bolts, extrude, flame, Model, mat } = K3;
+  const X = { st: null, model: null, view: 'whole', fire: false, key: '', timer: 0, raf: 0, last: 0, on: true, sel: null, logo: null, stands: {} };
+  const $ = (s) => document.querySelector(s);
+  // the vehicle classes: radius and length in meters, after LEAP's published sizes (Bighorn 16 m x 1.22 m) and the
+  // lab's own descriptions of the other two; fins, a kick stage and a parachute bay where the class calls for them
+  const LV = { bighorn: { R: 0.61, L: 16.0, name: 'Bighorn class', fins: 4, kick: true },
+               bullfrog: { R: 0.30, L: 7.0, name: 'Bullfrog class', fins: 4, kick: false, chute: true },
+               springbok: { R: 1.20, L: 32.0, name: 'Springbok class', fins: 0, kick: true, cluster: 5 } };
+  // what each part does, for the click label
+  const INFO = {
+    fairing: 'Two composite halves that shield the payload through the air and fall away above it. They open sideways in the exploded view.',
+    payload: 'The customer\'s spacecraft on its adapter, the kilograms the whole design is scored on.',
+    kick: 'The kick stage: a small pressure-fed stage that raises the orbit and places the payload once the booster is done.',
+    chute: 'The recovery bay: drogue and main parachutes that bring the vehicle back for the next flight.',
+    avionics: 'Flight computers, batteries, radios and the range-safety unit on a ring frame, with the harness to everything below.',
+    lox: 'The liquid oxygen tank, the larger of the two: aluminum, with slosh baffles and a downcomer through the fuel tank to the engine.',
+    intertank: 'The intertank: the structure between the two tanks, carrying the pressurant bottles and the umbilical connections.',
+    fuel: 'The fuel tank (ethane, methane or kerosene by the propellant choice), with its own baffles and the feed to the engine.',
+    feed: 'The propellant feed: the oxidizer downcomer, the fuel line and the main valves that open at ignition.',
+    bay: 'The engine bay and aft skirt: the thrust structure that carries the engine\'s load into the tanks, and the batteries when the pumps are electric.',
+    fins: 'Fins at the base for stability through the air, with the actuators that steer them.',
+    engine: 'The designed engine: thrust chamber, bell, injector and, by the cycle, electric pumps, a turbopump with its gas generator, or nothing at all.',
+  };
+  const fmt = (n, d) => (Math.round(n * Math.pow(10, d || 0)) / Math.pow(10, d || 0)).toLocaleString('en-US');
+
+  /* ---------- the desert, painted once: sky, sun, haze, mesas and sand on an equirectangular canvas ---------- */
+  const SUN = [4.2, 6.0, 5.0];
+  function desertTexture() {
+    const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, H / 2); sky.addColorStop(0, '#2f5ea6'); sky.addColorStop(0.45, '#6f9bd0'); sky.addColorStop(0.82, '#b9cfe3'); sky.addColorStop(1, '#ecdcc2'); g.fillStyle = sky; g.fillRect(0, 0, W, H / 2);
+    const gnd = g.createLinearGradient(0, H / 2, 0, H); gnd.addColorStop(0, '#dcc39a'); gnd.addColorStop(0.08, '#cdae7e'); gnd.addColorStop(1, '#b08c5a'); g.fillStyle = gnd; g.fillRect(0, H / 2, W, H / 2);
+    // the sun where SUN points: longitude from atan2(z, x), elevation from y, as the kit's backdrop shader reads the picture
+    const s = new V3(SUN[0], SUN[1], SUN[2]).normalize(), su = (Math.atan2(s.z, s.x) / (2 * PI) + 0.5) * W, sv = (1 - (Math.asin(s.y) / PI + 0.5)) * H;
+    const halo = g.createRadialGradient(su, sv, 0, su, sv, 260); halo.addColorStop(0, 'rgba(255,250,235,1)'); halo.addColorStop(0.08, 'rgba(255,245,220,0.9)'); halo.addColorStop(0.3, 'rgba(255,235,200,0.25)'); halo.addColorStop(1, 'rgba(255,230,190,0)'); g.fillStyle = halo; g.fillRect(su - 260, sv - 260, 520, 520);
+    // a few thin high clouds
+    g.fillStyle = 'rgba(255,255,255,0.18)'; for (let i = 0; i < 9; i++) { const x = (i * 263 + 90) % W, y = H * (0.22 + 0.12 * ((i * 7) % 5) / 5), w = 180 + (i * 53) % 220; g.beginPath(); g.ellipse(x, y, w, 9 + (i % 3) * 4, 0, 0, 2 * PI); g.fill(); }
+    // distant mesas and ridges in the haze, in two rows
+    const ridge = (y0, h, col, n, seed) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, H / 2 + 2); let x = 0, k = seed; while (x < W) { k = (k * 1103515245 + 12345) % 2147483648; const w = 28 + (k % 110); k = (k * 1103515245 + 12345) % 2147483648; const hh = h * (0.3 + (k % 100) / 100); k = (k * 1103515245 + 12345) % 2147483648; const flat = (k % 3) !== 0;
+        g.lineTo(x + w * 0.25, y0 - hh); if (flat) g.lineTo(x + w * 0.7, y0 - hh); else g.lineTo(x + w * 0.5, y0 - hh * 0.6); g.lineTo(x + w, y0); x += w; } g.lineTo(W, H / 2 + 2); g.closePath(); g.fill(); };
+    ridge(H / 2 - 2, 30, 'rgba(118,96,112,0.75)', 0, 7); ridge(H / 2 + 1, 18, 'rgba(112,78,58,0.95)', 0, 23);
+    const haze = g.createLinearGradient(0, H / 2 - 90, 0, H / 2 + 4); haze.addColorStop(0, 'rgba(236,220,194,0)'); haze.addColorStop(1, 'rgba(236,220,194,0.55)'); g.fillStyle = haze; g.fillRect(0, H / 2 - 90, W, 94);
+    // the ground: speckle and faint ripples so the sand is not flat paint
+    const im = g.getImageData(0, H / 2, W, H / 2), p = im.data; let k = 99; for (let i = 0; i < p.length; i += 4) { k = (k * 1103515245 + 12345) % 2147483648; const n = ((k % 1000) / 1000 - 0.5) * 14; p[i] += n; p[i + 1] += n; p[i + 2] += n * 0.8; } g.putImageData(im, 0, H / 2);
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; t.wrapS = T.RepeatWrapping; return t;
+  }
+  // the sand under the pad: a tiling canvas with grain and the tracks of trucks
+  function sandTexture() {
+    const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.fillStyle = '#c4a473'; g.fillRect(0, 0, N, N);
+    const im = g.getImageData(0, 0, N, N), p = im.data; let k = 5; for (let i = 0; i < p.length; i += 4) { k = (k * 1103515245 + 12345) % 2147483648; const n = ((k % 1000) / 1000 - 0.5) * 26; p[i] += n; p[i + 1] += n * 0.9; p[i + 2] += n * 0.7; } g.putImageData(im, 0, 0);
+    g.strokeStyle = 'rgba(120,95,60,0.07)'; g.lineWidth = 2; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(0, i * 37 + 10); g.bezierCurveTo(N * 0.3, i * 37 + 30, N * 0.6, i * 37 - 14, N, i * 37 + 12); g.stroke(); }
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(90, 90); t.anisotropy = 8; return t;
+  }
+
+  /* ---------- the vehicle ---------- */
+  // tankPts(R, y0, y1, dome): the outside contour of a tank with ellipsoidal domes, bottom y0 to top y1, dome height dome
+  function tankPts(R, y0, y1, dome) { const pts = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * PI / 2; pts.push([Math.sin(a) * R + 1e-4, y1 - dome + Math.cos(a) * dome]); } for (let i = 0; i <= 10; i++) { const a = PI / 2 + i / 10 * PI / 2; pts.push([Math.sin(a) * R + 1e-4, y0 + dome + Math.cos(a) * dome]); } return pts; }
+  // liquidPts: the contour of the propellant inside a tank, to fill height yf
+  function liquidPts(R, y0, yf, dome) { const pts = [[1e-4, yf], [R, yf]]; for (let i = 0; i <= 10; i++) { const a = PI / 2 + i / 10 * PI / 2; pts.push([Math.sin(a) * R + 1e-4, Math.min(yf, y0 + dome + Math.cos(a) * dome)]); } return pts; }
+  // finShape(root, span, sweep): a swept trapezoid, root along the skin
+  function finGeo(root, span, tip, sweep, thick) { const s = new T.Shape(); s.moveTo(0, 0); s.lineTo(0, root); s.lineTo(span, root - sweep); s.lineTo(span, root - sweep - tip); s.lineTo(0, 0); const g = extrude(s, thick); g.translate(0, 0, -thick / 2); return g; }
+
+  function vehicle(d, r) {
+    const V = LV[d.level] || LV.bighorn, R = V.R, L = V.L, H0 = 0.14 * L, skin = Math.max(0.006, R * 0.02);
+    const m = new Model({ unit: L, cell: 1, floorY: 0 }); m.opt.noCut = false;
+    const P = (def, build) => m.part(Object.assign({ info: { what: INFO[def.id] || '' } }, def), build);
+    // the engine, from the lab's throat and exit diameters; the bell is trimmed to the airframe if the expansion ratio asks for more
+    const n = V.cluster || 1, ring = n > 1 ? R * 0.56 : 0, eR = n > 1 ? R * 0.4 : R * 0.92;
+    let rt = Math.max(0.012, r.Dt / 2), re = Math.max(rt * 1.6, r.De / 2); const trimmed = re > eR; if (trimmed) { const k = eR / re; re = eR; rt = rt * Math.max(0.6, k); }
+    const rc = rt * 1.9, lc = rc * 1.35, ln = (re - rt) * 2.5 + rc * 0.4;
+    const np = nozzleProfile({ rc, lc, rt, re, ln, thN: 31, thE: 9 }), hEng = -np.yExit, wall = Math.max(0.006, rt * 0.16);
+    const yS = H0 + hEng * 0.25, bay = hEng * 0.9 + 0.02 * L, yB = yS + bay, top = H0 + L, Lr = top - yB;
+    const yF0 = yB, yF1 = yB + 0.30 * Lr, yI1 = yF1 + 0.045 * Lr, yO1 = yI1 + 0.36 * Lr, yA1 = yO1 + 0.045 * Lr, dome = R * 0.55;
+    const kind = d.prop === 'rp1' ? 'kerolox' : 'methalox', plumeKind = kind;   // ethane burns like methane: a blue-white plume
+    m.dim = { L, R, H0, yS, yB, yF1, yI1, yO1, yA1, top, hEng, re, trimmed, n };
+    const WHITE = 'white', STRUCT = 'satin';
+    // decal: the LEAP wordmark on a curved patch of the skin, navy, when the logo picture has loaded
+    const decal = (add, rr, y0, y1, phi0) => { if (!X.logo) return; const mt = new T.MeshStandardMaterial({ map: X.logo, color: 0x142a47, transparent: true, roughness: 0.5, metalness: 0, side: T.DoubleSide, depthWrite: false }); mt.userData.decal = true; mt.userData.base = { color: 0x142a47, metalness: 0, roughness: 0.5, opacity: 1, transparent: true, map: X.logo };   // style() restores from base
+      const w = (y1 - y0) * 3.4, phiLen = Math.min(1.6, w / rr); const geo = lathe([[rr * 1.004, y1], [rr * 1.004, y0]], 48, phi0 - phiLen / 2, phiLen); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i), 1 - uv.getY(i)); add(geo, mt); };
+
+    /* fairing: two halves (nose plus a cylinder), each sliding sideways as the part lifts */
+    const yFa = V.kick ? yA1 : yA1, nose = 0.55 * (top - yFa), yN = top - nose;
+    P({ id: 'fairing', name: V.chute ? 'Nose and recovery bay cover' : 'Payload fairing', ex: [0, 0.16 * L, 0] }, (add, M) => {
+      const pts = [[1e-4, top]]; for (let i = 1; i <= 16; i++) { const t = 1 - i / 16; pts.push([R * Math.pow(1 - t * t, 0.62) + 1e-4, yN + t * nose]); } pts.push([R, yFa]);
+      for (const sd of [1, -1]) { const h = add(shell(pts, skin * 1.6, 48, sd > 0 ? -PI / 2 : PI / 2, PI), M(WHITE)); h.userData.ex = [sd * R * 2.2, 0, 0]; }
+      decal(add, R, yFa + (yN - yFa) * 0.25, yFa + (yN - yFa) * 0.75, 0);
+    });
+    if (V.kick) {
+      // the payload on its adapter: a box-bodied spacecraft with two folded panels
+      P({ id: 'payload', name: 'Payload and adapter', ex: [0, 0.10 * L, 0], noClip: true }, (add, M) => { const y = yA1 + 0.07 * Lr, s = R * 0.5; add(cyl(R * 0.3, R * 0.25, 32, R * 0.42), M('alu'), [0, y - R * 0.1, 0]); add(box(s, s * 1.1, s), M('gold'), [0, y + s * 0.5, 0]);
+        for (const sd of [1, -1]) add(box(s * 0.05, s * 1.0, s * 0.9), M('blue'), [sd * s * 0.53, y + s * 0.55, 0]); add(cyl(R * 0.04, R * 0.5, 12), M('steel'), [0, y + s * 1.3, 0]); });
+      // the kick stage: a tank, four small nozzles and a thrust cone
+      P({ id: 'kick', name: 'Kick stage', ex: [0, 0.06 * L, 0] }, (add, M) => { const y0 = yA1 + R * 0.05, hT = 0.055 * Lr; add(shell(tankPts(R * 0.62, y0 + R * 0.3, y0 + R * 0.3 + hT, R * 0.3), skin, 40), M('titanium'));
+        add(cyl(R * 0.62, R * 0.3, 40, R * 0.85), M(STRUCT), [0, y0 + R * 0.15, 0]); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; add(cyl(R * 0.05, R * 0.14, 16, R * 0.09), M('inconel'), [Math.cos(a) * R * 0.42, y0 + R * 0.08, Math.sin(a) * R * 0.42], [PI, 0, 0]); } });
+    } else {
+      P({ id: 'chute', name: 'Parachutes and payload', ex: [0, 0.09 * L, 0], noClip: true }, (add, M) => { const y = yA1 + 0.05 * Lr; add(cyl(R * 0.55, 0.08 * Lr, 32), M('orange'), [0, y + 0.04 * Lr, 0]); add(box(R * 0.5, R * 0.5, R * 0.5), M('gold'), [0, y + 0.08 * Lr + R * 0.3, 0]); });
+    }
+    /* avionics: a ring frame with boxes and a harness */
+    P({ id: 'avionics', name: 'Avionics ring', ex: [0, 0.04 * L, 0], noClip: true }, (add, M) => { const h = yA1 - yO1, y = yO1 + h / 2; add(shell([[R, yA1], [R, yO1]], skin, 56), M(STRUCT)); add(cyl(R * 0.92, h * 0.12, 40), M('alu'), [0, yO1 + h * 0.3, 0]);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI; add(box(R * 0.3, h * 0.5, R * 0.18), M(i % 2 ? 'black' : 'gold'), [Math.cos(a) * R * 0.62, y + h * 0.05, Math.sin(a) * R * 0.62], [0, -a, 0]); } add(torus(R * 0.4, R * 0.025), M('orange'), [0, y + h * 0.1, 0], [PI / 2, 0, 0]); });
+    /* oxidizer tank, with its propellant inside and two baffles */
+    P({ id: 'lox', name: 'Liquid oxygen tank', ex: [0, 0.03 * L, 0] }, (add, M) => { add(shell(tankPts(R, yI1 + R * 0.02, yO1 - R * 0.02, dome), skin, 64), M('alu'));
+      add(lathe(liquidPts(R - skin * 1.5, yI1 + R * 0.02, yI1 + (yO1 - yI1) * 0.86, dome), 48), mat('glass', { color: 0x8fc6ff, opacity: 0.4 }));
+      for (const f of [0.35, 0.65]) add(torus(R * 0.86, R * 0.02), M('alu'), [0, yI1 + (yO1 - yI1) * f, 0], [PI / 2, 0, 0]); add(lathe([[1e-4, yO1 + R * 0.02], [R * 0.2, yO1 + R * 0.02], [R * 0.12, yO1 - R * 0.1], [1e-4, yO1 - R * 0.1]], 24), M('steel')); decal(add, R, yI1 + (yO1 - yI1) * 0.42, yI1 + (yO1 - yI1) * 0.58, PI); });
+    /* intertank: skirt, pressurant bottles, the umbilical plate */
+    P({ id: 'intertank', name: 'Intertank and pressurant', noClip: false }, (add, M) => { add(shell([[R, yI1], [R, yF1]], skin, 56), M('glossBlack')); const h = yI1 - yF1, nB = d.cycle === 'pressure' ? 4 : 2;
+      for (let i = 0; i < nB; i++) { const a = i / nB * 2 * PI + PI / 4; add(sphere(Math.min(h * 0.42, R * 0.3)), M('carbon'), [Math.cos(a) * R * 0.55, yF1 + h / 2, Math.sin(a) * R * 0.55]); } add(cyl(R * 0.9, R * 0.04, 40), M('alu'), [0, yF1 + h * 0.08, 0]);
+      add(box(R * 0.36, h * 0.5, R * 0.06), M('steel'), [-R * 1.0, yF1 + h / 2, 0]); add(torus(R * 1.0, R * 0.02), M('alu'), [0, yI1, 0], [PI / 2, 0, 0]); });
+    /* fuel tank, slightly smaller, warmer propellant */
+    P({ id: 'fuel', name: d.prop === 'rp1' ? 'Kerosene tank' : d.prop === 'methane' ? 'Methane tank' : 'Ethane tank', ex: [0, -0.03 * L, 0] }, (add, M) => { add(shell(tankPts(R, yF0 + R * 0.02, yF1 - R * 0.02, dome), skin, 64), M('alu', { color: 0xcfd4da }));
+      add(lathe(liquidPts(R - skin * 1.5, yF0 + R * 0.02, yF0 + (yF1 - yF0) * 0.84, dome), 48), mat('glass', { color: d.prop === 'rp1' ? 0xd9a35a : 0xf0d690, opacity: 0.4 })); add(torus(R * 0.86, R * 0.02), M('alu'), [0, yF0 + (yF1 - yF0) * 0.5, 0], [PI / 2, 0, 0]); });
+    /* feed: the downcomer through the fuel tank, the fuel line, two valves */
+    P({ id: 'feed', name: 'Propellant feed and valves', ex: [R * 1.6, 0, 0] }, (add, M) => { const x = R * 0.38; add(cyl(R * 0.07, yI1 - yB + R * 0.1, 20), M('tube'), [x, (yI1 + yB) / 2, 0]); add(cyl(R * 0.06, R * 0.5, 20), M('tube'), [-x, yB + R * 0.1, 0]);
+      add(cyl(R * 0.12, R * 0.16, 24), M('steel'), [x, yB - R * 0.05, 0]); add(cyl(R * 0.12, R * 0.16, 24), M('steel'), [-x, yB - R * 0.05, 0]); add(box(R * 0.14, R * 0.12, R * 0.08), M('black'), [x + R * 0.12, yB - R * 0.05, 0]); add(box(R * 0.14, R * 0.12, R * 0.08), M('black'), [-x - R * 0.12, yB - R * 0.05, 0]); });
+    /* engine bay: skirt, thrust plate, batteries for electric pumps, an amber band */
+    P({ id: 'bay', name: 'Engine bay and thrust structure', ex: [0, -0.05 * L, 0] }, (add, M) => { add(shell([[R, yB], [R, yS]], skin, 56), M(WHITE));
+      const mk = add(box(0.01, 0.01, 0.01), M('black'), [0, -0.3, 0]); mk.visible = false;   // unseen: stretches the framing box down to the pad so the camera keeps the stand's base in view add(cyl(R * 0.98, R * 0.05, 48), M('titanium'), [0, yB - R * 0.05, 0]); add(torus(R * 1.0, R * 0.018), mat('orange', { color: 0xd98e04 }), [0, yB - R * 0.12, 0], [PI / 2, 0, 0]);
+      for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; const g = box(R * 0.12, R * 0.12, bay * 0.55); add(g, M('steel'), [Math.cos(a) * R * 0.75, yB - R * 0.1 - bay * 0.28, Math.sin(a) * R * 0.75], [0, -a, 0]); }
+      if (d.cycle === 'epump') for (let i = 0; i < 8; i++) { const a = i / 8 * 2 * PI; add(box(R * 0.28, bay * 0.42, R * 0.12), M('black'), [Math.cos(a) * R * 0.86, yB - R * 0.15 - bay * 0.3, Math.sin(a) * R * 0.86], [0, -a, 0]); } });
+    if (V.fins) P({ id: 'fins', name: 'Fins and actuators', ex: [0, -0.07 * L, 0] }, (add, M) => { for (let i = 0; i < V.fins; i++) { const a = i / V.fins * 2 * PI + PI / 4, geo = finGeo(R * 1.6, R * 0.95, R * 0.7, R * 0.5, R * 0.05); geo.translate(R * 0.99, yS, 0);
+      const f = add(geo, M(STRUCT), [0, 0, 0], [0, -a, 0]); f.userData.ex = [Math.cos(a) * R * 1.3, 0, -Math.sin(a) * R * 1.3]; add(cyl(R * 0.05, R * 0.25, 12), M('black'), [Math.cos(a) * R * 1.0, yS + R * 1.4, -Math.sin(a) * R * 1.0], [0, 0, PI / 2]); } });
+    /* the engine(s): chamber and bell from the lab's contour, the injector dome, and the feed system the cycle calls for */
+    P({ id: 'engine', name: n > 1 ? 'Engine cluster' : 'The designed engine', ex: [0, -0.09 * L, 0], glow: { color: 0xff6a1e, max: 0.35 } }, (add, M) => {
+      for (let i = 0; i < n; i++) { const a = i / Math.max(1, n - 1) * 2 * PI, ox = n > 1 && i < n - 1 ? Math.cos(a) * ring : 0, oz = n > 1 && i < n - 1 ? Math.sin(a) * ring : 0, y0 = H0 + hEng;
+        add(shell(offset(np.pts, wall), wall, 64), M('copperRib'), [ox, y0, oz]); add(shell(offset(np.pts, wall * 1.6), wall * 0.5, 64), M(d.print ? 'inconel' : 'steelD'), [ox, y0, oz]);
+        add(sphere(rc * 1.12, 0, PI / 2), M('inconel'), [ox, y0, oz]); add(cyl(rc * 1.25, rc * 0.18, 40), M('titanium'), [ox, y0 + rc * 1.05, oz]);
+        if (d.cycle === 'epump') for (const sd of [1, -1]) { add(cyl(rt * 1.25, rc * 2.0, 24), M('alu'), [ox + sd * rc * 2.2, y0 - lc * 0.5, oz]); add(cyl(rt * 1.1, rc * 0.9, 24), M('glossBlack'), [ox + sd * rc * 2.2, y0 - lc * 0.5 + rc * 1.4, oz]);
+          add(pipe([[ox + sd * rc * 2.2, y0 - lc * 1.5, oz], [ox + sd * rc * 2.2, y0 - lc * 1.9, oz], [ox + sd * rc * 0.8, y0 - lc * 1.9, oz]], rt * 0.3, rt * 0.6, 12), M('tube')); add(pipe([[ox + sd * rc * 2.2, y0 + rc * 0.3, oz], [ox + sd * rc * 2.2, y0 + rc * 0.9, oz], [ox + sd * rc * 0.9, y0 + rc * 0.95, oz]], rt * 0.26, rt * 0.6, 12), M('tube')); }
+        else if (d.cycle === 'gg') { add(cyl(rt * 1.7, rc * 2.4, 28), M('inconel'), [ox + rc * 2.4, y0 - lc * 0.6, oz]); add(sphere(rt * 0.9), M('inconel'), [ox + rc * 2.4, y0 + rc * 0.9, oz]);
+          add(pipe([[ox + rc * 2.4, y0 - lc * 1.8, oz], [ox + rc * 2.4, y0 - lc * 2.6, oz], [ox + rc * 1.3, y0 - lc * 3.6, oz], [ox + rc * 1.3, np.yExit + y0 + rc * 0.3, oz]], rt * 0.5, rt * 1.2, 14), M('inconelD')); add(pipe([[ox + rc * 2.4, y0 - lc * 0.6, oz], [ox + rc * 1.6, y0 - lc * 0.6, oz], [ox + rc * 1.0, y0 - lc * 0.3, oz]], rt * 0.3, rt * 0.6, 12), M('tube')); }
+        else { for (const sd of [1, -1]) add(pipe([[ox + sd * rc * 2.0, y0 + rc * 1.3, oz], [ox + sd * rc * 2.0, y0 + rc * 0.6, oz], [ox + sd * rc * 0.9, y0 + rc * 0.85, oz]], rt * 0.42, rt * 0.8, 12), M('tube')); }
+        for (const sd of [1, -1]) between(add(cyl(rt * 0.22, 1, 12), M('black')), [ox + sd * rc * 1.1, y0 + rc * 1.05, oz + sd * rc * 0.4], [ox + sd * rc * 0.9, y0 - lc * 0.4, oz + sd * rc * 0.3]);
+        const fl = flame(np.pts.map(p => [p[0] * 0.93, p[1]]), kind); fl.position.set(ox, y0, oz); m.group.add(fl); m.flames.push(fl); }
+    });
+    m.plume = { kind: plumeKind, pos: [0, H0 + (n > 1 ? 0 : 0), 0], r: n > 1 ? re * 1.8 : re }; m.axisPoint = new V3(0, H0 + L / 2, 0); m.axisDir = new V3(0, 1, 0);
+    return m.finish();
+  }
+
+  /* ---------- the test stand, scaled to the vehicle; one per class, kept and reused ---------- */
+  function standGroup(dim) {
+    const { R, L, H0, yB, yI1, yA1, top } = dim, G = new T.Group(), M = (n, o) => mat(n, o);
+    const add = (geo, m, pos, rot, scl) => { const x = new T.Mesh(geo, typeof m === 'string' ? M(m) : m); if (pos) x.position.set(pos[0], pos[1], pos[2]); if (rot) x.rotation.set(rot[0], rot[1], rot[2]); if (scl) x.scale.set(scl[0], scl[1], scl[2]); x.castShadow = x.receiveShadow = true; G.add(x); return x; };
+    const red = M('standRed'), steel = M('steel'), grey = M('grey'), dark = M('gunmetal'), rubber = M('rubber'), white = M('white'), conc = M('concrete'), rust = M('gunmetal', { color: 0x6e4a3a, roughness: 0.8 });
+    // the sand, the pad and the trench with its deflector
+    const sand = new T.Mesh(new T.PlaneGeometry(700, 700), new T.MeshStandardMaterial({ map: sandTexture(), roughness: 1, metalness: 0, color: 0xffffff })); sand.rotation.x = -PI / 2; sand.position.y = -0.02; sand.receiveShadow = true; G.add(sand);
+    const pw = 14 * R; add(box(pw, 0.36, pw * 1.3), conc, [0, -0.18, 0]); add(box(pw * 0.42, 0.9, pw * 0.3), M('black'), [0, -0.45, 0]); add(box(pw * 0.42, 0.06, pw * 0.3), rust, [0, -0.1, -pw * 0.03], [0.62, 0, 0]);
+    for (const sd of [1, -1]) add(box(pw * 0.03, 0.25, pw * 0.32), conc, [sd * pw * 0.22, 0.12, 0]);
+    // the thrust frame: four legs, braces, a hold-down ring at the engine bay, load cells under its arms
+    const lx = R * 1.9, hF = yB - R * 0.2;
+    for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { add(box(R * 0.22, hF, R * 0.22), red, [sx * lx, hF / 2, sz * lx]); add(box(R * 0.6, 0.12, R * 0.6), steel, [sx * lx, 0.06, sz * lx]); between(add(box(R * 0.1, 1, R * 0.1), red), [sx * lx, hF - R * 0.1, sz * lx], [sx * R * 1.15, hF - R * 0.1, sz * R * 1.15]); add(box(R * 0.2, R * 0.16, R * 0.2), M('black'), [sx * R * 1.25, hF - R * 0.3, sz * R * 1.25]); }
+    for (const sd of [1, -1]) { between(add(box(R * 0.1, 1, R * 0.1), red), [sd * lx, R * 0.3, lx], [sd * lx, hF * 0.9, -lx]); between(add(box(R * 0.1, 1, R * 0.1), red), [sd * lx, hF * 0.9, lx], [sd * lx, R * 0.3, -lx]); between(add(box(R * 0.1, 1, R * 0.1), red), [lx, R * 0.3, sd * lx], [-lx, hF * 0.9, sd * lx]); between(add(box(R * 0.1, 1, R * 0.1), red), [lx, hF * 0.9, sd * lx], [-lx, R * 0.3, sd * lx]); }
+    add(torus(R * 1.1, R * 0.07), red, [0, hF - R * 0.1, 0], [PI / 2, 0, 0]); for (let i = 0; i < 4; i++) { const a = i * PI / 2; between(add(box(R * 0.14, 1, R * 0.14), red), [Math.cos(a) * lx, hF * 0.55, Math.sin(a) * lx], [Math.cos(a) * lx, hF * 0.55, Math.sin(a) * lx]); }
+    for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) between(add(box(R * 0.08, 1, R * 0.08), red), [sx * lx, hF * 0.55, sz * lx], [sx * lx, hF * 0.55, -sz * lx]);
+    // the service tower: four posts, rungs, bracing, three platforms with rails, two umbilical arms, a lightning mast
+    const tx = -R * 3.6, tw = R * 1.3, tH = top + R * 0.6, post = R * 0.13;
+    for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) add(box(post, tH, post), red, [tx + sx * tw / 2, tH / 2, sz * tw / 2]);
+    const step = Math.max(1.2, L * 0.07); for (let y = step; y < tH - 0.1; y += step) { for (const sd of [1, -1]) { add(box(tw, post * 0.7, post * 0.7), red, [tx, y, sd * tw / 2]); add(box(post * 0.7, post * 0.7, tw), red, [tx + sd * tw / 2, y, 0]); }
+      for (const sd of [1, -1]) between(add(box(post * 0.45, 1, post * 0.45), red), [tx - tw / 2, y - step, sd * tw / 2], [tx + tw / 2, y, sd * tw / 2]); }
+    const plats = [yB - R * 0.3, yI1, yA1 + R * 0.1]; for (const y of plats) { const pl = add(box(tw * 1.9, 0.07, tw * 1.9), grey, [tx + tw * 0.45, y, 0]);
+      for (const [dx, dz, rx, rz] of [[tw * 0.95, 0, 0.06, tw * 1.9], [0, tw * 0.95, tw * 1.9, 0.06], [0, -tw * 0.95, tw * 1.9, 0.06]]) { add(box(rx, 0.04, rz), steel, [tx + tw * 0.45 + dx, y + 1.05, dz]); add(box(rx, 0.03, rz), steel, [tx + tw * 0.45 + dx, y + 0.55, dz]); }
+      for (const a of [[tw * 0.95, tw * 0.95], [tw * 0.95, -tw * 0.95], [-tw * 0.5, tw * 0.95], [-tw * 0.5, -tw * 0.95]]) add(cyl(0.025, 1.05, 10), steel, [tx + tw * 0.45 + a[0], y + 0.53, a[1]]); void pl; }
+    const arms = [[yI1 - R * 0.12, 'A'], [yA1 - R * 0.05, 'B']]; const plates = [];
+    for (const [y] of arms) { const x0 = tx + tw / 2, x1 = -R * 1.02; add(box(x1 - x0, R * 0.16, R * 0.3), red, [(x0 + x1) / 2, y, 0]); between(add(box(R * 0.08, 1, R * 0.08), red), [x0, y - R * 1.0, 0], [x1 - R * 0.2, y - R * 0.08, 0]); add(box(R * 0.06, R * 0.42, R * 0.42), steel, [x1 - R * 0.03, y, 0]); plates.push([x1 - R * 0.1, y, 0]); }
+    add(cyl(R * 0.03, L * 0.28, 12), steel, [tx, tH + L * 0.14, 0]); add(sphere(R * 0.06), steel, [tx, tH + L * 0.28, 0]); add(box(tw * 1.1, 0.08, tw * 1.1), grey, [tx, tH + 0.04, 0]);
+    // cables: from each umbilical plate along its arm, down a tray on the tower, out to the junction box; and from the load cells
+    const jb = [tx - R * 1.0, 0, R * 7.5]; add(box(R * 1.2, R * 1.0, R * 0.7), grey, [jb[0], R * 0.5, jb[2]]); add(box(R * 1.4, 0.08, R * 1.0), conc, [jb[0], 0.04, jb[2]]);
+    const tray = [tx - tw / 2 - R * 0.12, 0, 0]; const cable = (pts, rr, mt) => { const c = new T.Mesh(pipe(pts, rr, rr * 3, 10, 1.2), mt || rubber); c.castShadow = true; G.add(c); };
+    for (const [i, p] of plates.entries()) { const y = p[1]; cable([[p[0], y + R * 0.1, R * 0.08], [tx + tw / 2 + R * 0.2, y + R * 0.18, R * 0.12], [tray[0], y - R * 0.3, R * 0.12], [tray[0], 0.25, R * 0.12 + i * R * 0.08], [tray[0], 0.25, R * 2.5 + i * R * 0.1], [jb[0], 0.25, jb[2] - R * 0.5 + i * R * 0.1], [jb[0], R * 0.6, jb[2] - R * 0.36]], R * 0.045 + i * 0.004); }
+    for (const [i, [sx, sz]] of [[1, 1], [-1, 1]].entries()) cable([[sx * R * 1.25, hF - R * 0.38, sz * R * 1.25], [sx * R * 1.25, 0.3, sz * R * 1.25 + R * 0.4], [sx * R * 1.25, 0.2, R * 3.2], [jb[0] + R * 0.6, 0.2, jb[2] - R * 0.6], [jb[0] + R * 0.4, R * 0.5, jb[2] - R * 0.36]], R * 0.035 + i * 0.004);
+    // a slack span of cable between two posts and a floodlight pole, as pads have
+    for (const [px, pz] of [[R * 5.5, -R * 5.0], [-R * 2.0, -R * 7.5]]) { add(cyl(R * 0.06, L * 0.5, 12), steel, [px, L * 0.25, pz]); add(box(R * 0.5, R * 0.35, R * 0.25), dark, [px, L * 0.5, pz + R * 0.1], [0.5, 0, 0]); add(box(R * 0.44, R * 0.28, R * 0.02), M('white', { color: 0xfff4d0 }), [px, L * 0.5 - R * 0.06, pz + R * 0.27], [0.5, 0, 0]); }
+    cable([[R * 5.5, L * 0.47, -R * 5.0], [R * 2.0, L * 0.38, -R * 6.5], [-R * 2.0, L * 0.47, -R * 7.5]], R * 0.03); cable([[-R * 2.0, L * 0.47, -R * 7.5], [-R * 2.0, 0.2, -R * 7.5], [jb[0], 0.2, -R * 7.4], [jb[0] - R * 0.2, 0.2, jb[2] - R * 0.6], [jb[0] - R * 0.2, R * 0.5, jb[2] - R * 0.36]], R * 0.03);
+    // the tank farm: a LOX dewar and a fuel tank on saddles, with insulated lines to the tower base and up it to the arms
+    const farm = (x, z, mt, len, rr) => { const g = lathe(tankPts(rr, -len / 2, len / 2, rr * 0.55), 48); const t = add(g, mt, [x, rr + R * 0.5, z], [0, 0, PI / 2]); for (const sd of [1, -1]) add(box(rr * 1.4, R * 0.5, rr * 0.5), red, [x + sd * len * 0.3, R * 0.25, z]); add(box(len * 1.1, 0.1, rr * 2.6), conc, [x, 0.05, z]); return t; };
+    farm(-R * 8.5, R * 4.5, white, R * 6.5, R * 1.5); farm(-R * 8.5, -R * 4.0, M('white', { color: 0xdfe6ea }), R * 5.0, R * 1.1); add(box(R * 1.0, R * 0.9, R * 1.2), grey, [-R * 8.5, R * 0.45, R * 0.3]);
+    const line = (pts, rr, mt) => cable(pts, rr, mt);
+    line([[-R * 8.5 + R * 2.6, R * 2.0, R * 4.5], [-R * 6.0, R * 0.35, R * 4.5], [tx - tw / 2 - R * 0.4, R * 0.35, R * 0.4], [tx - tw / 2 - R * 0.4, yI1 - R * 0.4, R * 0.4], [tx + tw / 2, yI1 - R * 0.05, R * 0.2], [-R * 1.15, yI1 - R * 0.05, R * 0.2]], R * 0.07, M('white', { color: 0xeef2f5, roughness: 0.7 }));
+    line([[-R * 8.5 + R * 2.0, R * 1.6, -R * 4.0], [-R * 6.0, R * 0.3, -R * 4.0], [tx - tw / 2 - R * 0.3, R * 0.3, -R * 0.4], [tx - tw / 2 - R * 0.3, yI1 - R * 0.6, -R * 0.4], [tx + tw / 2, yI1 - R * 0.2, -R * 0.2], [-R * 1.15, yI1 - R * 0.2, -R * 0.2]], R * 0.05, steel);
+    // the gas-bottle rack, a camera on a tripod, a few boulders and scrub beyond the pad
+    const bx = R * 5.0, bz = R * 4.5; add(box(R * 1.6, R * 0.1, R * 0.7), red, [bx, 0.05, bz]); add(box(R * 1.6, R * 0.06, R * 0.06), red, [bx, R * 1.0, bz + R * 0.3]); for (let i = 0; i < 6; i++) add(cyl(R * 0.12, R * 1.35, 16), i % 2 ? steel : M('grey', { color: 0x6f8a6a }), [bx - R * 0.65 + i * R * 0.26, R * 0.75, bz]); line([[bx - R * 0.7, R * 1.45, bz], [bx + R * 0.7, R * 1.45, bz], [bx + R * 0.9, R * 0.3, bz], [R * 2.1, R * 0.3, R * 2.0], [R * 1.25, hF - R * 0.25, R * 1.25]], R * 0.03, steel);
+    const cx = R * 6.5, cz = R * 6.5; for (let i = 0; i < 3; i++) { const a = i / 3 * 2 * PI; between(add(cyl(0.02, 1, 8), dark), [cx + Math.cos(a) * 0.5, 0, cz + Math.sin(a) * 0.5], [cx, 1.5, cz]); } const cam = add(box(0.3, 0.18, 0.4), dark, [cx, 1.6, cz]); cam.lookAt(0, H0 + L * 0.4, 0);
+    let k = 31; const rnd = () => { k = (k * 1103515245 + 12345) % 2147483648; return k / 2147483648; };
+    for (let i = 0; i < 14; i++) { const a = rnd() * 2 * PI, dd = pw * (0.75 + rnd() * 1.6), s = R * (0.25 + rnd() * 0.6); add(sphere(s), M('concrete', { color: 0x8f7a5c }), [Math.cos(a) * dd, s * 0.25, Math.sin(a) * dd], null, [1, 0.55, 1]); }
+    for (let i = 0; i < 60; i++) { const a = rnd() * 2 * PI, dd = pw * (0.72 + rnd() * 2.2), s = R * (0.18 + rnd() * 0.3); add(sphere(s, 0, PI / 2), M('rubber', { color: 0x46502f, roughness: 1 }), [Math.cos(a) * dd, 0, Math.sin(a) * dd], null, [1, 0.6, 1]); }
+    return G;
+  }
+
+  /* ---------- the stage, the loop and the controls ---------- */
+  function init() {
+    const canvas = $('#stand3d'), wrap = $('#standWrap'); if (!canvas || !wrap || X.st) return;
+    let st; try { st = K3.createStage(canvas); } catch (e) { wrap.classList.add('nogl'); return; }
+    X.st = st; st.pad = 1.14; st.spin = 0.09;
+    st.setBackdrop({ key: 'desert', tex: desertTexture(), sun: SUN, light: { color: 0xfff1dc, sun: 1.65, fill: 1.15, exposure: 0.92, gain: 1 } });
+    new T.TextureLoader().load('img/leap-logo.png', (t) => { t.encoding = T.sRGBEncoding; t.anisotropy = 8; X.logo = t; X.key = ''; if (X.last_d) sync(X.last_d, X.last_r); });
+    const size = () => { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; st.resize(w, h); st.setFrame(0, 0, w, h); }; size(); new ResizeObserver(size).observe(wrap);
+    st.attach(canvas, (e) => { const b = canvas.getBoundingClientRect(), p = st.pick(e.clientX - b.left, e.clientY - b.top); select(p); });
+    for (const b of document.querySelectorAll('#standView button')) b.onclick = () => setView(b.dataset.v);
+    $('#standFire').onclick = () => setFire(!X.fire); $('#standReset').onclick = () => { st.view({ th: 0.55, ph: 1.52, zoom: 1 }); st.userAt = 0; select(null); };
+    // draw only while the panel is on screen and the page is not hidden
+    new IntersectionObserver((es) => { X.on = es.some(e => e.isIntersecting); if (X.on && !X.raf) loop(); }, { threshold: 0.02 }).observe(wrap);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && X.on && !X.raf) loop(); });
+    loop();
+  }
+  function loop() { if (!X.on || document.hidden) { X.raf = 0; return; } X.raf = requestAnimationFrame((now) => { const dt = Math.min(0.05, (now - (X.last || now)) / 1000); X.last = now; X.st.update(dt, now); X.st.render(); loop(); }); }
+  function setView(v) { const st = X.st; if (!st) return; X.view = v; for (const b of document.querySelectorAll('#standView button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
+    st.setCut(v === 'cut'); st.explode(v === 'exploded' ? 1 : 0, 0.5); st.fireGain = v === 'cut' ? 0.5 : 1; st.frameFire = v === 'cut' ? 0.1 : 0.3; const fb = $('#standFire'); fb.disabled = v === 'exploded'; if (v === 'exploded' && X.fire) setFire(false); }
+  function setFire(on) { X.fire = on; X.st.setFire(on); $('#standFire').setAttribute('aria-pressed', String(on)); }
+  function select(p) { X.sel = p; const m = X.model, box = $('#standPick'); if (!m) return; m.style(p ? (q) => q === p ? { lit: true, litColor: 0xffb347 } : null : null);
+    if (!p) { box.hidden = true; return; } box.hidden = false; box.innerHTML = `<b>${p.name}</b><span>${p.info && p.info.what || ''}</span>`; }
+  // sync(d, r): rebuild the vehicle when the design that shapes it changes; the view, the cut and the explode are kept
+  function sync(d, r) { X.last_d = d; X.last_r = r; if (!X.st) init(); if (!X.st) return;
+    const key = [d.level, d.eps, d.thr, d.cycle, d.prop, d.pc, d.print, X.logo ? 1 : 0].join('|'); if (key === X.key) return; X.key = key;
+    clearTimeout(X.timer); X.timer = setTimeout(() => build(d, r), X.model ? 320 : 0); }
+  function build(d, r) {
+    const st = X.st, old = X.model, m = vehicle(d, r), V = LV[d.level] || LV.bighorn;
+    let stand = X.stands[d.level]; if (!stand) stand = X.stands[d.level] = standGroup(m.dim); if (stand.parent) stand.parent.remove(stand); m.root.add(stand);
+    const th = old ? st.tgt.th : 0.55, ph = old ? st.tgt.ph : 1.52, zoom = old ? st.zoomT : 1;
+    st.setModel(m, { th, ph }); Object.assign(st.rig, { th, ph, d: st.fitDist() * (old ? 1 : 1.25) }); st.zoomT = zoom; X.model = m; if (old) old.dispose();
+    st.setCut(X.view === 'cut'); if (X.view === 'exploded') st.explode(1, 0.5); if (X.fire && X.view !== 'exploded') st.setFire(true); select(null);
+    const cyc = { epump: 'electric pumps', pressure: 'pressure-fed', gg: 'gas generator' }[d.cycle] || d.cycle;
+    $('#standTtl').innerHTML = `${V.name} <small>${fmt(d.thr)} kN ${d.prop === 'rp1' ? 'LOX/RP-1' : d.prop === 'methane' ? 'LOX/methane' : 'LOX/ethane'} engine · ε ${d.eps}${m.dim.trimmed ? ', bell trimmed to the airframe' : ''} · ${cyc}${m.dim.n > 1 ? ' · cluster of ' + m.dim.n : ''}</small>`;
+  }
+  return { sync, init, setView, setFire, X };
+})();
+
+</script>
+<script>
 (function () {
 'use strict';
 const { PROPS, CYCLES, LEVELS, REF, model, engine, dvFor, rangeFor, ballistic, ballisticAt, need, calib, G0, PA, RE } = ENGINE;
@@ -431,6 +1500,7 @@ function render() {
   $('#board tbody').innerHTML = board.map(b => `<tr><td>${b.key}</td><td class="n">${b.isp}</td><td class="n">${fmt(b.score)}</td></tr>`).join('') + `<tr class="ref"><td>${ref[0]}</td><td class="n">${ref[1]}</td><td class="n">${fmt(ref[2])}</td></tr>`;
   $('#context').innerHTML = `<p><b>What LEAP builds.</b> Serrano is the single engine on Bighorn: LOX/ethane fed by electric pumps, a single-print superalloy thrust chamber and injector, two operating modes in one engine. Boost mode gives 102 kN at liftoff; vacuum mode throttles to 51 kN once through the lower atmosphere and lets the full nozzle work, 233 s at sea level and 334 s in vacuum. Four smaller Poblano engines (2.5 kN each) fly on the Cottontail kick stage, which does the insertion and circularization. One architecture serves the family, so flight heritage accumulates on one design.</p><p><b>Why this is the trade that matters.</b> A conventional small launcher stages in the atmosphere: a sea-level engine on the booster, a vacuum engine on the second stage, an interstage and a separation event. LEAP's bet is that one deeply throttling dual-mode engine plus a kick stage gives up a little performance to remove most of the parts, the staging risk and the drop zone, which is what makes mass production and inland launch possible.</p><p><b>How to win.</b> Keep the mixture ratio near the Isp peak, raise chamber pressure until the cycle and the budget say stop, choose the expansion ratio for where the Δv is earned, and make sure the stage still leaves the pad with margin. Then check that the engine you designed can be built thirty times a year.</p>`;
   planFlight(r); drawAlt(r); drawThrottle(r); drawRecovery(r); drawIllus('altChart', r); drawIllus('throttleChart', r); drawSpend(r);
+  if (typeof ROCKET3D !== 'undefined') ROCKET3D.sync(d, r);   // the 3D vehicle on its stand follows the design
 }
 /* ---------- charts ---------- */
 const grid = (X, Y, xs, ys, xl, fmtY = (v) => v) => xs.map(x => `<line x1="${X(x)}" y1="30" x2="${X(x)}" y2="262" stroke="rgba(255,255,255,0.07)"/><text x="${X(x)}" y="286" text-anchor="middle" fill="#9aa6bd" font-size="12" ${FM}>${x}${xl}</text>`).join('') + ys.map(y => `<line x1="70" y1="${Y(y)}" x2="950" y2="${Y(y)}" stroke="rgba(255,255,255,0.08)"/><text x="62" y="${Y(y) + 4}" text-anchor="end" fill="#9aa6bd" font-size="12" ${FM}>${fmtY(y)}</text>`).join('');
