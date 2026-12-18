@@ -1048,6 +1048,10 @@ const K3 = (() => {
       Object.assign(st.rig, { th: st.tgt.th - 0.5, ph: st.tgt.ph, x: st.tgt.x, y: st.tgt.y, z: st.tgt.z, d: st.fitDist() * 1.25 });
     };
     st.backdrop = null;
+    // backdropGeom(h, r): where the picture's sphere sits (center height h, radius r in meters). The default (1.5, 60)
+    // gives a photograph parallax on its own ground; a scene with a real 3D ground plane asks for a far sphere so the
+    // painted horizon stays at eye level instead of slipping behind the plane
+    st.backdropGeom = (h, r) => { bkMat.uniforms.uH.value = h; bkMat.uniforms.uR.value = r; };
     st.setBackdrop = (sp) => { st.backdrop = sp || null;
       if (!sp) { bkMesh.visible = false; scene.environment = studioEnv; key.color.setHex(0xfff0dc); key.intensity = 1.05; rim.intensity = 1.1; hemi.intensity = 0.2; hemi.groundColor.setHex(0x16110c); renderer.toneMappingExposure = 1; KEYDIR.set(4, 7, 5).normalize(); if (st.model) place(); return; }
       const apply = (e) => { if (st.backdrop !== sp) return; const L = sp.light || {}; bkMat.uniforms.map.value = e.tex; bkMat.uniforms.uGain.value = L.gain || 1; bkMesh.visible = true; scene.environment = e.env;
@@ -1266,21 +1270,45 @@ const ROCKET3D = (() => {
   /* ---------- the desert, painted once: sky, sun, haze, mesas and sand on an equirectangular canvas ---------- */
   const SUN = [4.2, 6.0, 5.0];
   function desertTexture() {
-    const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-    const sky = g.createLinearGradient(0, 0, 0, H / 2); sky.addColorStop(0, '#2f5ea6'); sky.addColorStop(0.45, '#6f9bd0'); sky.addColorStop(0.82, '#b9cfe3'); sky.addColorStop(1, '#ecdcc2'); g.fillStyle = sky; g.fillRect(0, 0, W, H / 2);
+    const W = 4096, H = 2048, D = H / 180, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');   // D: pixels per degree of elevation
+    // the sky: deep blue overhead through a warm, dusty horizon
+    const sky = g.createLinearGradient(0, 0, 0, H / 2); sky.addColorStop(0, '#1e4a93'); sky.addColorStop(0.35, '#4f82c2'); sky.addColorStop(0.7, '#9dbbdc'); sky.addColorStop(0.9, '#d6d4c8'); sky.addColorStop(1, '#efdcc0'); g.fillStyle = sky; g.fillRect(0, 0, W, H / 2);
     const gnd = g.createLinearGradient(0, H / 2, 0, H); gnd.addColorStop(0, '#dcc39a'); gnd.addColorStop(0.08, '#cdae7e'); gnd.addColorStop(1, '#b08c5a'); g.fillStyle = gnd; g.fillRect(0, H / 2, W, H / 2);
     // the sun where SUN points: longitude from atan2(z, x), elevation from y, as the kit's backdrop shader reads the picture
     const s = new V3(SUN[0], SUN[1], SUN[2]).normalize(), su = (Math.atan2(s.z, s.x) / (2 * PI) + 0.5) * W, sv = (1 - (Math.asin(s.y) / PI + 0.5)) * H;
-    const halo = g.createRadialGradient(su, sv, 0, su, sv, 260); halo.addColorStop(0, 'rgba(255,250,235,1)'); halo.addColorStop(0.08, 'rgba(255,245,220,0.9)'); halo.addColorStop(0.3, 'rgba(255,235,200,0.25)'); halo.addColorStop(1, 'rgba(255,230,190,0)'); g.fillStyle = halo; g.fillRect(su - 260, sv - 260, 520, 520);
-    // a few thin high clouds
-    g.fillStyle = 'rgba(255,255,255,0.18)'; for (let i = 0; i < 9; i++) { const x = (i * 263 + 90) % W, y = H * (0.22 + 0.12 * ((i * 7) % 5) / 5), w = 180 + (i * 53) % 220; g.beginPath(); g.ellipse(x, y, w, 9 + (i % 3) * 4, 0, 0, 2 * PI); g.fill(); }
-    // distant mesas and ridges in the haze, in two rows
-    const ridge = (y0, h, col, n, seed) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, H / 2 + 2); let x = 0, k = seed; while (x < W) { k = (k * 1103515245 + 12345) % 2147483648; const w = 28 + (k % 110); k = (k * 1103515245 + 12345) % 2147483648; const hh = h * (0.3 + (k % 100) / 100); k = (k * 1103515245 + 12345) % 2147483648; const flat = (k % 3) !== 0;
-        g.lineTo(x + w * 0.25, y0 - hh); if (flat) g.lineTo(x + w * 0.7, y0 - hh); else g.lineTo(x + w * 0.5, y0 - hh * 0.6); g.lineTo(x + w, y0); x += w; } g.lineTo(W, H / 2 + 2); g.closePath(); g.fill(); };
-    ridge(H / 2 - 2, 30, 'rgba(118,96,112,0.75)', 0, 7); ridge(H / 2 + 1, 18, 'rgba(112,78,58,0.95)', 0, 23);
-    const haze = g.createLinearGradient(0, H / 2 - 90, 0, H / 2 + 4); haze.addColorStop(0, 'rgba(236,220,194,0)'); haze.addColorStop(1, 'rgba(236,220,194,0.55)'); g.fillStyle = haze; g.fillRect(0, H / 2 - 90, W, 94);
+    const glow = g.createRadialGradient(su, sv, 0, su, sv, 1400); glow.addColorStop(0, 'rgba(255,240,210,0.35)'); glow.addColorStop(1, 'rgba(255,240,210,0)'); g.fillStyle = glow; g.fillRect(0, 0, W, H / 2);
+    const halo = g.createRadialGradient(su, sv, 0, su, sv, 520); halo.addColorStop(0, 'rgba(255,250,235,1)'); halo.addColorStop(0.08, 'rgba(255,245,220,0.9)'); halo.addColorStop(0.3, 'rgba(255,235,200,0.25)'); halo.addColorStop(1, 'rgba(255,230,190,0)'); g.fillStyle = halo; g.fillRect(su - 520, sv - 520, 1040, 1040);
+    // a seeded random, and periodic height profiles: integer frequencies across the picture's width wrap seamlessly; the
+    // peaks come from 1 - |sin| (sharp tops, rounded valleys), an envelope makes one side of the horizon higher, and
+    // the profile is normalized so its tallest peak reaches 1
+    let k = 7; const rnd = () => { k = (k * 1103515245 + 12345) % 2147483648; return k / 2147483648; };
+    const prof = (oct, lo, f0, df) => { const terms = []; for (let i = 0; i < oct; i++) terms.push([f0 + Math.floor(rnd() * df) + i * df, rnd() * 2 * PI, 1 / (1 + i * 0.9)]); const ph = rnd() * 2 * PI;
+      const raw = (x) => { let h = 0, sum = 0; for (const [f, p, a] of terms) { h += a * (1 - Math.abs(Math.sin(PI * f * x / W + p))); sum += a; } const env = lo + (1 - lo) * (0.5 + 0.5 * Math.sin(2 * PI * x / W + ph)); return env * Math.pow(h / sum, 1.5); };
+      let mx = 0; for (let x = 0; x < W; x += 2) mx = Math.max(mx, raw(x)); return (x) => raw(x) / mx; };
+    // high cirrus: long thin streaks with a slant, and a few cumulus over the ranges, lit from the sun's side
+    for (let i = 0; i < 7; i++) { const x = rnd() * W, y = H * (0.14 + rnd() * 0.16), w = 520 + rnd() * 840, sl = (rnd() - 0.5) * 30; const cg = g.createLinearGradient(x - w, 0, x + w, 0); cg.addColorStop(0, 'rgba(255,255,255,0)'); cg.addColorStop(0.5, 'rgba(255,255,255,0.22)'); cg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = cg; g.beginPath(); g.ellipse(x, y, w, 10 + rnd() * 12, sl / 100, 0, 2 * PI); g.fill(); }
+    const puff = (x, y, sc) => { const n = 6 + Math.floor(rnd() * 4); const lit = su > x ? 1 : -1; for (let j = 0; j < n; j++) { const dx = (j - n / 2) * 30 * sc, rr = sc * (24 + rnd() * 20), dy = -rr * 0.5 * (1 - Math.abs(j - n / 2) / (n / 2)) * 1.6;
+        const cg = g.createRadialGradient(x + dx + lit * rr * 0.3, y + dy - rr * 0.4, rr * 0.1, x + dx, y + dy, rr); cg.addColorStop(0, 'rgba(255,255,255,0.95)'); cg.addColorStop(0.7, 'rgba(242,240,236,0.85)'); cg.addColorStop(1, 'rgba(200,205,215,0)'); g.fillStyle = cg; g.beginPath(); g.arc(x + dx, y + dy, rr, 0, 2 * PI); g.fill(); }
+      g.fillStyle = 'rgba(150,160,180,0.28)'; g.beginPath(); g.ellipse(x, y + 10 * sc, n * 15 * sc, 7 * sc, 0, 0, 2 * PI); g.fill(); };
+    for (let i = 0; i < 9; i++) puff(rnd() * W, H * (0.36 + rnd() * 0.06), 0.6 + rnd() * 0.8);
+    // the mountains, three ranges deep: a far snow-capped range gone blue in the distance (nine degrees at its highest),
+    // a nearer purple-brown range, and red mesas and buttes in the foreground; each wraps the whole horizon
+    const range = (deg, lo, oct, f0, df, top, base, snow) => { const hMax = deg * D, f = prof(oct, lo, f0, df), yB = H / 2 + 2; g.beginPath(); g.moveTo(0, yB + 4); for (let x = 0; x <= W; x += 2) g.lineTo(x, yB - hMax * f(x)); g.lineTo(W, yB + 4); g.closePath();
+      const fg = g.createLinearGradient(0, yB - hMax, 0, yB); fg.addColorStop(0, top); fg.addColorStop(1, base); g.fillStyle = fg; g.fill();
+      if (snow) { g.save(); g.clip(); const sg = g.createLinearGradient(0, yB - hMax, 0, yB - hMax * snow); sg.addColorStop(0, 'rgba(255,255,255,0.96)'); sg.addColorStop(0.55, 'rgba(255,255,255,0.7)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fillRect(0, yB - hMax - 2, W, hMax * (1 - snow) + 4); g.restore(); } };
+    range(9, 0.35, 6, 5, 9, '#5d6f9e', '#a6b3cb', 0.62);
+    range(5.5, 0.3, 6, 9, 11, '#5a4b66', '#97878a', 0);
+    // mesas: flat-topped blocks with strata, in the warm foreground
+    const mesa = (y0, h, top, side, seed) => { let x = 0; k = seed; while (x < W) { const w = 70 + rnd() * 220, hh = h * (0.25 + rnd() * 0.75), flat = rnd() < 0.6, gap = rnd() < 0.7 ? 120 + rnd() * 700 : 0; x += gap; if (x >= W) break;
+        g.fillStyle = side; g.beginPath(); g.moveTo(x, y0 + 4); g.lineTo(x + w * 0.22, y0 - hh); if (flat) g.lineTo(x + w * 0.72, y0 - hh); else g.lineTo(x + w * 0.5, y0 - hh * 0.6); g.lineTo(x + w, y0 + 4); g.closePath(); g.fill();
+        if (flat) { g.fillStyle = top; g.beginPath(); g.moveTo(x + w * 0.22, y0 - hh); g.lineTo(x + w * 0.72, y0 - hh); g.lineTo(x + w * 0.66, y0 - hh + 8); g.lineTo(x + w * 0.28, y0 - hh + 8); g.closePath(); g.fill();
+          g.strokeStyle = 'rgba(70,40,30,0.25)'; g.lineWidth = 3; for (let yy = y0 - hh * 0.75; yy < y0 - 8; yy += hh * 0.22) { g.beginPath(); g.moveTo(x + w * 0.1, yy); g.lineTo(x + w * 0.9, yy); g.stroke(); } }
+        x += w; } };
+    mesa(H / 2 + 2, 2.2 * D, '#c29772', '#9d6b4e', 23);
+    // haze along the horizon so the ranges sit in air, and a dust band over the ground
+    const haze = g.createLinearGradient(0, H / 2 - 10 * D, 0, H / 2 + 6); haze.addColorStop(0, 'rgba(236,220,194,0)'); haze.addColorStop(0.6, 'rgba(236,220,194,0.22)'); haze.addColorStop(1, 'rgba(236,220,194,0.5)'); g.fillStyle = haze; g.fillRect(0, H / 2 - 10 * D, W, 10 * D + 6);
     // the ground: speckle and faint ripples so the sand is not flat paint
-    const im = g.getImageData(0, H / 2, W, H / 2), p = im.data; let k = 99; for (let i = 0; i < p.length; i += 4) { k = (k * 1103515245 + 12345) % 2147483648; const n = ((k % 1000) / 1000 - 0.5) * 14; p[i] += n; p[i + 1] += n; p[i + 2] += n * 0.8; } g.putImageData(im, 0, H / 2);
+    const im = g.getImageData(0, H / 2, W, H / 2), p = im.data; k = 99; for (let i = 0; i < p.length; i += 4) { k = (k * 1103515245 + 12345) % 2147483648; const n = ((k % 1000) / 1000 - 0.5) * 14; p[i] += n; p[i + 1] += n; p[i + 2] += n * 0.8; } g.putImageData(im, 0, H / 2);
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; t.wrapS = T.RepeatWrapping; return t;
   }
   // the sand under the pad: a tiling canvas with grain and the tracks of trucks
@@ -1288,7 +1316,7 @@ const ROCKET3D = (() => {
     const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.fillStyle = '#c4a473'; g.fillRect(0, 0, N, N);
     const im = g.getImageData(0, 0, N, N), p = im.data; let k = 5; for (let i = 0; i < p.length; i += 4) { k = (k * 1103515245 + 12345) % 2147483648; const n = ((k % 1000) / 1000 - 0.5) * 26; p[i] += n; p[i + 1] += n * 0.9; p[i + 2] += n * 0.7; } g.putImageData(im, 0, 0);
     g.strokeStyle = 'rgba(120,95,60,0.07)'; g.lineWidth = 2; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(0, i * 37 + 10); g.bezierCurveTo(N * 0.3, i * 37 + 30, N * 0.6, i * 37 - 14, N, i * 37 + 12); g.stroke(); }
-    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(90, 90); t.anisotropy = 8; return t;
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(310, 310); t.anisotropy = 8; return t;
   }
 
   /* ---------- the vehicle ---------- */
@@ -1381,7 +1409,7 @@ const ROCKET3D = (() => {
     const add = (geo, m, pos, rot, scl) => { const x = new T.Mesh(geo, typeof m === 'string' ? M(m) : m); if (pos) x.position.set(pos[0], pos[1], pos[2]); if (rot) x.rotation.set(rot[0], rot[1], rot[2]); if (scl) x.scale.set(scl[0], scl[1], scl[2]); x.castShadow = x.receiveShadow = true; G.add(x); return x; };
     const red = M('standRed'), steel = M('steel'), grey = M('grey'), dark = M('gunmetal'), rubber = M('rubber'), white = M('white'), conc = M('concrete'), rust = M('gunmetal', { color: 0x6e4a3a, roughness: 0.8 });
     // the sand, the pad and the trench with its deflector
-    const sand = new T.Mesh(new T.PlaneGeometry(700, 700), new T.MeshStandardMaterial({ map: sandTexture(), roughness: 1, metalness: 0, color: 0xffffff })); sand.rotation.x = -PI / 2; sand.position.y = -0.02; sand.receiveShadow = true; G.add(sand);
+    const sand = new T.Mesh(new T.PlaneGeometry(2400, 2400), new T.MeshStandardMaterial({ map: sandTexture(), roughness: 1, metalness: 0, color: 0xffffff })); sand.rotation.x = -PI / 2; sand.position.y = -0.02; sand.receiveShadow = true; G.add(sand);
     const pw = 14 * R; add(box(pw, 0.36, pw * 1.3), conc, [0, -0.18, 0]); add(box(pw * 0.42, 0.9, pw * 0.3), M('black'), [0, -0.45, 0]); add(box(pw * 0.42, 0.06, pw * 0.3), rust, [0, -0.1, -pw * 0.03], [0.62, 0, 0]);
     for (const sd of [1, -1]) add(box(pw * 0.03, 0.25, pw * 0.32), conc, [sd * pw * 0.22, 0.12, 0]);
     // the thrust frame: four legs, braces, a hold-down ring at the engine bay, load cells under its arms
@@ -1421,6 +1449,13 @@ const ROCKET3D = (() => {
     let k = 31; const rnd = () => { k = (k * 1103515245 + 12345) % 2147483648; return k / 2147483648; };
     for (let i = 0; i < 14; i++) { const a = rnd() * 2 * PI, dd = pw * (0.75 + rnd() * 1.6), s = R * (0.25 + rnd() * 0.6); add(sphere(s), M('concrete', { color: 0x8f7a5c }), [Math.cos(a) * dd, s * 0.25, Math.sin(a) * dd], null, [1, 0.55, 1]); }
     for (let i = 0; i < 60; i++) { const a = rnd() * 2 * PI, dd = pw * (0.72 + rnd() * 2.2), s = R * (0.18 + rnd() * 0.3); add(sphere(s, 0, PI / 2), M('rubber', { color: 0x46502f, roughness: 1 }), [Math.cos(a) * dd, 0, Math.sin(a) * dd], null, [1, 0.6, 1]); }
+    // the landscape itself: buttes and a dry lakebed out on the plain, so turning the view shows depth. A butte is a
+    // lathe of a roughened profile (steep cap over a talus skirt), squashed off-round and turned, in sandstone red
+    const butte = (dist, ang, h, flatR, sq, seed) => { k = seed; const rad = flatR * 1.22 + 0.6 * h * 1.6, pts = [[1e-4, 0]]; for (let i = 0; i <= 16; i++) { const t = i / 16, tal = t < 0.6, rr = tal ? rad + (flatR * 1.22 - rad) * (t / 0.6) : flatR * (1.22 - 0.22 * (t - 0.6) / 0.4); pts.push([rr * (1 + (rnd() - 0.5) * (tal ? 0.06 : 0.1)), h * t]); } pts.push([flatR * 0.7, h * 1.005], [1e-4, h * 1.005]);
+      const geo = lathe(pts, 40), pos = geo.attributes.position; for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), a = Math.atan2(pos.getZ(i), pos.getX(i)), rip = 1 + (y > h * 0.58 ? 0.05 : 0.02) * Math.sin(a * 7 + seed) + 0.03 * Math.sin(a * 13 + y * 0.3); pos.setX(i, pos.getX(i) * rip); pos.setZ(i, pos.getZ(i) * rip); } geo.computeVertexNormals();
+      add(geo, M('concrete', { color: 0x9a6246, roughness: 1 }), [Math.cos(ang) * dist, -0.01, Math.sin(ang) * dist], [0, rnd() * PI, 0], [1, 1, sq]); };
+    butte(380, 0.6, 46, 40, 0.7, 3); butte(520, 1.4, 70, 60, 0.8, 5); butte(420, 3.6, 34, 44, 0.6, 8); butte(600, 4.9, 64, 90, 0.75, 13); butte(450, 5.6, 24, 22, 0.9, 21); butte(560, 2.6, 42, 48, 0.65, 34); butte(700, 0.1, 80, 120, 0.7, 41);
+    const lake = add(new T.CircleGeometry(70, 48), new T.MeshStandardMaterial({ color: 0xe8dcc4, roughness: 1, metalness: 0, transparent: true, opacity: 0.4, depthWrite: false }), [Math.cos(2.5) * 240, 0.012, Math.sin(2.5) * 240], [-PI / 2, 0, 0]); lake.scale.set(1, 0.5, 1); lake.castShadow = false; lake.material.userData.base = { color: 0xe8dcc4, metalness: 0, roughness: 1, opacity: 0.4, transparent: true };
     return G;
   }
 
@@ -1429,7 +1464,7 @@ const ROCKET3D = (() => {
     const canvas = $('#stand3d'), wrap = $('#standWrap'); if (!canvas || !wrap || X.st) return;
     let st; try { st = K3.createStage(canvas); } catch (e) { wrap.classList.add('nogl'); return; }
     X.st = st; st.pad = 1.14; st.spin = 0.09;
-    st.setBackdrop({ key: 'desert', tex: desertTexture(), sun: SUN, light: { color: 0xfff1dc, sun: 1.65, fill: 1.15, exposure: 0.92, gain: 1 } });
+    st.backdropGeom(0, 4000); st.setBackdrop({ key: 'desert', tex: desertTexture(), sun: SUN, light: { color: 0xfff1dc, sun: 1.65, fill: 1.15, exposure: 0.92, gain: 1 } });
     new T.TextureLoader().load('img/leap-logo.png', (t) => { t.encoding = T.sRGBEncoding; t.anisotropy = 8; X.logo = t; X.key = ''; if (X.last_d) sync(X.last_d, X.last_r); });
     const size = () => { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; st.resize(w, h); st.setFrame(0, 0, w, h); }; size(); new ResizeObserver(size).observe(wrap);
     st.attach(canvas, (e) => { const b = canvas.getBoundingClientRect(), p = st.pick(e.clientX - b.left, e.clientY - b.top); select(p); });
