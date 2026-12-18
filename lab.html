@@ -1477,7 +1477,7 @@ const ROCKET3D = (() => {
       st.setBackdrop({ key: 'desert-photo', file: j.file, sun: j.sun, light: j.light }); st.camera.far = GR * 2.5; st.camera.updateProjectionMatrix(); if (j.horizon) st.scene.fog = new T.Fog(new T.Color(j.horizon), 150, GR * 0.9);
       const L = new T.TextureLoader(), aniso = st.renderer.capabilities.getMaxAnisotropy(), g = j.ground || {}, rep = 2 * GR / (g.tile || 2.48), maps = {}, want = ['diff', 'nor', 'arm']; let left = want.length;
       for (const k of want) L.load(g[k], (t) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = aniso; if (k === 'diff') t.encoding = T.sRGBEncoding; maps[k] = t; if (--left === 0) { X.gmaps = maps; for (const s in X.stands) { X.stands[s].traverse(o => { if (o.geometry) o.geometry.dispose(); }); } X.stands = {}; X.key = ''; if (X.last_d) sync(X.last_d, X.last_r); } });
-      const c = j.credit || {}, el = $('#standCredit'); if (el) { const parts = Object.values(c).filter(x => x && x.name).map(x => `<a href="${x.page}" target="_blank" rel="noopener">${x.name}</a>${x.authors ? ' by ' + x.authors : ''}`); el.innerHTML = parts.length ? 'surround photograph and ground: ' + parts.join(', ') + ' (Poly Haven, CC0)' : ''; }
+      const c = j.credit || {}, el = $('#standCredit'); if (el) { const parts = Object.values(c).filter(x => x && x.name).map(x => `<a href="${x.page}" target="_blank" rel="noopener">${x.name}</a>${x.authors ? ' by ' + x.authors : ''}`); el.innerHTML = parts.length ? 'Surround photograph and ground: ' + parts.join(', ') + ' (Poly Haven, CC0)' : ''; }
     }).catch(() => {});
   }
   function init() {
