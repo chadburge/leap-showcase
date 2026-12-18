@@ -2742,10 +2742,14 @@ function povTiles(o, alt) {
 
 /* ---------- the show ----------
    SEGMENTS is a list of [type, weight, builder]. A builder returns {key, dur, setup, tick} or null when it has nothing to
-   show. nextSegment() picks by weight, skips anything in COOLDOWN or in the no-repeat memory, resets the scene, runs
+   show. The show runs in rounds (buildRound): a round holds every slide the catalog can show, once each, shuffled with no
+   two of a type in a row and a hero slide first; types with more variants than their weight allows (spotlights, facts,
+   posts) contribute a sample per round, preferring variants not shown lately, so later rounds reach the rest. The
+   counter reads "n of N" against the round, and the next round starts at 1. nextSegment() takes the next slide of the
+   round (buildSegment, the weighted random pick, is the fallback when a round cannot be built), resets the scene, runs
    setup, and the layout code gives the panel one third of the screen and centres the globe in the rest. */
 let blockedInit = []; try { blockedInit = JSON.parse(localStorage.getItem('leap.lobbyHidden') || '[]'); } catch (e) {}
-const lobby = { seg: null, started: 0, dur: 0, caption: null, cursorT: 0, recent: [], count: 0, lastKey: {}, panel: null, dimCur: 0, dimTgt: 0, art: 0, artTgt: 0, traj: null, only: null, hist: [], pos: -1, blocked: new Set(blockedInit), sim: null, node: null, hold: false };
+const lobby = { seg: null, started: 0, dur: 0, caption: null, cursorT: 0, recent: [], count: 0, lastKey: {}, panel: null, round: null, roundI: 0, force: null, enumKeys: null, dimCur: 0, dimTgt: 0, art: 0, artTgt: 0, traj: null, only: null, hist: [], pos: -1, blocked: new Set(blockedInit), sim: null, node: null, hold: false };
 const lobbyShift = { cur: 0, tgt: 0, cy: 0, cyT: 0 };
 function saveBlocked() { try { localStorage.setItem('leap.lobbyHidden', JSON.stringify([...lobby.blocked])); } catch (e) {} }
 const COOLDOWN = { 'info:': 14, 'ex:': 14, 'ind:': 10, 'co:': 8, 'veh:': 8, 'fact:': 12, hq: 8, 'recent:': 6, 'up:': 6, 'ov:': 6, 'soc:': 8, sky: 10, weather: 9, wxnet: 9, 'earth:': 10, news: 8, 'pov:': 6, 'p2p:': 4, 'asc:': 5, tgt: 8, 'refs:': 7, 'site:': 8, network: 7, 'hero:': 5, visitor: 12, lab: 10 };
@@ -2761,8 +2765,12 @@ function showSlide(html) { SHOWEL.slide.innerHTML = html; panelIn('slide'); }
 function showFull(html, wide) { const f = SHOWEL.full; f.innerHTML = html; f.classList.toggle('wide', !!wide); f.style.zoom = ''; panelIn('full'); requestAnimationFrame(() => { const r = f.clientHeight / f.scrollHeight; if (r < 0.995) f.style.zoom = Math.max(0.6, r * 0.98).toFixed(3); }); }
 function showHero(html) { SHOWEL.hero.innerHTML = html; panelIn('hero'); }
 function hideShow() { lobby.panel = null; for (const k of ['card', 'slide', 'full', 'hero', 'key']) SHOWEL[k].classList.remove('in'); }
-function pickFresh(list, keyOf) { const fresh = list.filter(x => !lobby.recent.includes(keyOf(x))); const pool = fresh.length ? fresh : list; return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null; }
-function remember(key) { lobby.recent.push(key); if (lobby.recent.length > 160) lobby.recent.shift(); }
+/* pickFresh: a builder's choice among its variants. Normally a random one not shown lately. While a round is being
+   enumerated (lobby.enumKeys set) it records every variant's key and returns the first; while the round plays
+   (lobby.force set) it returns the variant whose key the round asks for. */
+function pickFresh(list, keyOf) { if (lobby.enumKeys) { for (const x of list) lobby.enumKeys.push(keyOf(x)); return list.length ? list[0] : null; } if (lobby.force != null) { const hit = list.find(x => keyOf(x) === lobby.force); if (hit) return hit; }
+  const fresh = list.filter(x => !lobby.recent.includes(keyOf(x))); const pool = fresh.length ? fresh : list; return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null; }
+function remember(key) { if (lobby.enumKeys) return; lobby.recent.push(key); if (lobby.recent.length > 160) lobby.recent.shift(); }
 const pickLook = (opts) => opts[Math.floor(Math.random() * opts.length)];
 function setLook(style) { if (S.style !== style) { S.style = style; applyStyle(); } }
 function resetScene() {
@@ -2872,6 +2880,25 @@ function buildSegment() {
   if (!seg) { seg = SEGMENTS[0][2](); seg.type = SEGMENTS[0][0]; }
   return seg;
 }
+/* the round: every slide once, in a shuffled order */
+function catalog() { const out = []; for (const [type, w, build] of SEGMENTS) { lobby.enumKeys = []; let seg = null; try { seg = build(); } catch (e) { console.warn('segment failed', type, e); } const keys = lobby.enumKeys; lobby.enumKeys = null; if (!seg) continue; out.push({ type, w, keys: keys.length ? [...new Set(keys)] : [seg.key] }); } return out; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buildRound() {
+  const items = []; for (const t of catalog()) { const cap = Math.max(1, t.w * 2); let keys = t.keys.filter(k => !lobby.blocked.has(k)); if (keys.length > cap) { const fresh = keys.filter(k => !lobby.recent.includes(k)); keys = shuffle(fresh.length >= cap ? fresh : keys).slice(0, cap); } for (const k of keys) items.push({ type: t.type, key: k }); }
+  shuffle(items); const out = []; while (items.length) { let j = items.findIndex(it => !out.length || it.type !== out[out.length - 1].type); if (j < 0) j = 0; out.push(items.splice(j, 1)[0]); }
+  const h = out.findIndex(it => it.type === 'hero'); if (h > 0) out.unshift(out.splice(h, 1)[0]);
+  return out;
+}
+function nextFromRound() {
+  for (let guard = 0; guard < 600; guard++) {
+    if (!lobby.round || lobby.roundI >= lobby.round.length) { lobby.round = buildRound(); lobby.roundI = 0; if (!lobby.round.length) break; }
+    const it = lobby.round[lobby.roundI++], def = SEGMENTS.find(s => s[0] === it.type); if (!def) continue;
+    let seg = null; lobby.force = it.key; try { seg = def[2](); } catch (e) { console.warn('segment failed', it.type, e); } lobby.force = null;
+    if (!seg || lobby.blocked.has(seg.key)) continue;
+    seg.type = it.type; seg.roundN = lobby.roundI; seg.roundLen = lobby.round.length; return seg;
+  }
+  const seg = buildSegment(); seg.roundN = 1; seg.roundLen = 1; return seg;
+}
 function maxShownR() { let r = 1.3; for (const o of shown) if (o.apoKm != null) r = Math.max(r, radiusFor(o.apoKm)); return Math.min(r, radiusFor(42000)) * 1.04; }
 const SLIDE_MS = 16000;
 function runSegment(seg) {
@@ -2884,10 +2911,10 @@ function runSegment(seg) {
   cue(lobby.panel === 'full' ? 'full' : 'seg');
   if (S.paths === 'trail' && shown.length < 10) { S.trailH = 24; pathsDirty = true; }
 }
-function nextSegment() { if (buildNew && !pov.o) { location.reload(); return; } resetScene(); if (lobby.pos < lobby.hist.length - 1) { lobby.pos++; runSegment(lobby.hist[lobby.pos]); return; } const seg = buildSegment(); lobby.hist.push(seg); if (lobby.hist.length > 40) lobby.hist.shift(); lobby.pos = lobby.hist.length - 1; runSegment(seg); }
+function nextSegment() { if (buildNew && !pov.o) { location.reload(); return; } resetScene(); if (lobby.pos < lobby.hist.length - 1) { lobby.pos++; runSegment(lobby.hist[lobby.pos]); return; } const seg = nextFromRound(); lobby.hist.push(seg); if (lobby.hist.length > 40) lobby.hist.shift(); lobby.pos = lobby.hist.length - 1; runSegment(seg); }
 function prevSegment() { if (lobby.pos <= 0) { toast('No earlier slide in this session'); return; } resetScene(); lobby.pos--; runSegment(lobby.hist[lobby.pos]); }
 function hideSegment(all) { if (all) { lobby.blocked.clear(); saveBlocked(); toast('All hidden slides restored'); updateCtl(); return; } const sg = lobby.seg; if (!sg) return; lobby.blocked.add(sg.key); saveBlocked(); lobby.hist.splice(lobby.pos, 1); lobby.pos--; toast(`Hidden. This slide will not come back on this device (${lobby.blocked.size} hidden; Alt+click Hide to restore all).`); nextSegment(); }
-function updateCtl() { const el = $('#lcInfo'); if (!el || !lobby.seg) return; el.textContent = `${lobby.seg.type} · ${lobby.pos + 1} of ${lobby.hist.length}${lobby.blocked.size ? ' · ' + lobby.blocked.size + ' hidden' : ''}`; }
+function updateCtl() { const el = $('#lcInfo'); if (!el || !lobby.seg) return; const n = lobby.seg.roundN || lobby.roundI || 1, N = lobby.seg.roundLen || (lobby.round && lobby.round.length) || n; el.textContent = `${lobby.seg.type} · ${n} of ${N}${lobby.blocked.size ? ' · ' + lobby.blocked.size + ' hidden' : ''}`; }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, 3500); }
 
 /* ---------- layout: the globe lives in whatever the panels leave free ---------- */
@@ -2961,7 +2988,7 @@ const SMALL_RE = /Electron|Alpha|Spectrum|RFA One|Eris|Minotaur|Vega|Miura|Kairo
 const isSmall = (l) => SMALL_RE.test(l.rocket || '') || /small/i.test(l.ptype || '') && !/Falcon|Starship|Vulcan|Atlas|Ariane|Soyuz|Long March|H3|GSLV|New Glenn|Proton|Angara/i.test(l.rocket || '');
 const markLaunch = (l) => Object.assign({}, l, { small: isSmall(l), hot: /LEAP|Bighorn|Bullfrog/i.test((l.name || '') + ' ' + (l.provider || '')) });
 const SEGMENTS = [
-  ['hero', 3, () => { const tags = CO.taglines || ['Space logistics, on demand']; const i = Math.floor(Math.random() * tags.length); const key = 'hero:' + i; const vids = ['media/broll.mp4']; return { key, dur: 14000, setup() { setLook(Math.random() < 0.6 ? 'hyper' : 'realistic'); S.spin = true; S.cities = false; S.borders = false; S.nodes = false; S.hq = false; S.cats = { recent: true, smallsat: true, station: true, bright: false, weather: false, sarsat: false, sim: true }; flyTo(cam.theta + 0.4, 0.22, 3.9); lobby.dimTgt = 0.35; if (Math.random() < 0.5) setShowVideo(vids[0]);
+  ['hero', 3, () => { const tags = CO.taglines || ['Space logistics, on demand']; const i = pickFresh(tags.map((t, j) => j), j => 'hero:' + j); const key = 'hero:' + i; remember(key); const vids = ['media/broll.mp4']; return { key, dur: 14000, setup() { setLook(Math.random() < 0.6 ? 'hyper' : 'realistic'); S.spin = true; S.cities = false; S.borders = false; S.nodes = false; S.hq = false; S.cats = { recent: true, smallsat: true, station: true, bright: false, weather: false, sarsat: false, sim: true }; flyTo(cam.theta + 0.4, 0.22, 3.9); lobby.dimTgt = 0.35; if (Math.random() < 0.5) setShowVideo(vids[0]);
       showHero(`<div class="k">LEAP · Broomfield, Colorado</div><h1>${esc(tags[i])}</h1><p>${esc(CO.mission || '')}</p>`); lobby.caption = null; } }; }],
   ['network', 3, () => ({ key: 'network', dur: 24000, R: 1.3, setup() { S.rings = true; S.nodes = true; S.cats.smallsat = false; S.cats.recent = false; S.cats.station = false; S.spin = true; flyTo(-60 * DEG, 0.45, 4.6); lobby.caption = { h: 'A global logistics network', s: () => 'each ring is 7,000 km, the point-to-point reach of a Bighorn delivery · six sites give global coverage' };
       showCard(`<div class="show-eyebrow">The network</div><h2>Six sites give global coverage</h2><p>Mass-produced vehicles, modular factories and a containerized launch system that moves by road, sea or air. Each node is a factory, a payload warehouse, an integration bay, a test stand and a pad.</p><dl>${NODES.map(n => `<dt>${esc(n.name)}</dt><dd>${esc(n.status)}</dd>`).join('')}</dl><p class="show-credit">Rings show the 7,000 km reach of a 1,000 kg point-to-point delivery from each site. Sites beyond the United States are agreements or discussions, not yet operating.</p>`); } })],
@@ -2979,7 +3006,7 @@ const SEGMENTS = [
         lobby.caption = { h: 'One stage to orbit, then precision', s: () => `${n.name} · ${v[1] === 'SSO' ? '160 kg to 550 km SSO' : '205 kg to 400 km LEO'} · Serrano boost and vacuum modes, Cottontail insertion` }; },
         tick() { const st = lobby.sim && lobby.sim.state; if (!st) return; const E = (id) => document.getElementById(id); if (!E('simT')) return; E('simT').textContent = 'T+ ' + mmss(st.t); E('simAlt').textContent = fmtN(Math.round(st.alt)) + ' km'; E('simV').textContent = st.v.toFixed(2) + ' km/s'; lobby.sim.events.forEach((e, i) => { const d = E('ev' + i); if (d) { const on = e.t <= st.t; d.style.color = on ? '#ffd166' : ''; d.textContent = e.name + (on && e === st.cur ? ' · ' + e.note : ''); } }); } }; }],
   ['target', 2, () => { const variants = [['kodiak', 'depressed'], ['spaceport', 'lofted']]; const v = pickFresh(variants, x => 'tgt:' + x[1]); remember('tgt:' + v[1]); if (!NODE[v[0]]) return null;
-      return { key: 'tgt', dur: 26000, R: 1.3, setup() { const sim = simTarget(v[0], v[1]); lobby.sim = sim; S.cats.smallsat = false; S.cats.recent = false; S.cats.station = false; S.nodes = true; lobby.node = v[0]; S.spin = false; const mid = gcPoint(sim.site.lat, sim.site.lon, sim.az, sim.range / 2); flyTo(mid[1] * DEG, mid[0] * DEG, 2.2);
+      return { key: 'tgt:' + v[1], dur: 26000, R: 1.3, setup() { const sim = simTarget(v[0], v[1]); lobby.sim = sim; S.cats.smallsat = false; S.cats.recent = false; S.cats.station = false; S.nodes = true; lobby.node = v[0]; S.spin = false; const mid = gcPoint(sim.site.lat, sim.site.lon, sim.az, sim.range / 2); flyTo(mid[1] * DEG, mid[0] * DEG, 2.2);
         showCard(`<div class="show-eyebrow">Hypersonic test and targets · simulation</div><h2>A ${v[1]} target presentation from ${esc(sim.site.name)}</h2><p>Serrano's deep throttle range lets the same production Bighorn fly depressed, lofted, minimum-energy, constant-heating or constant-heat-flux profiles, so test programs can fly campaigns rather than single events.</p><dl><dt>Profile</dt><dd>${v[1]} · ${fmtN(sim.range)} km downrange</dd><dt>Peak altitude</dt><dd>${sim.apogee} km</dd><dt>Peak speed</dt><dd>Mach ${(sim.vmax * 1000 / 320).toFixed(0)}</dd><dt>Phase</dt><dd id="simPhase">—</dd><dt>Flight clock</dt><dd id="simT">—</dd><dt>Altitude</dt><dd id="simAlt">—</dd><dt>Speed</dt><dd id="simV">—</dd></dl><p class="show-credit">Bighorn: Mach 15+ targets and test boosts, range up to 7,000 km, truth data and telemetry relay through separation (LEAP). Trajectory is a sketch, not a range plan.</p>`);
         lobby.caption = { h: 'Threat-representative, on the next vehicle off the line', s: () => `${v[1]} profile · MACH-TB 2.0 is a $1.45B test bed; Rocket Lab holds $190M for 20 HASTE flights and $266M for 12 missile-defense target launches` }; },
         tick() { const st = lobby.sim && lobby.sim.state; if (!st) return; const E = (id) => document.getElementById(id); if (!E('simT')) return; E('simPhase').textContent = st.phase; E('simT').textContent = 'T+ ' + mmss(st.t); E('simAlt').textContent = fmtN(Math.round(st.alt)) + ' km'; E('simV').textContent = st.v.toFixed(2) + ' km/s · Mach ' + st.mach.toFixed(0); } }; }],
@@ -5870,7 +5897,7 @@ const SHELL = (() => {
   const LEAP_SRC = [['LEAP, leapspace.one', 'https://leapspace.one/'], ['Bighorn Payload User Guide v1.0, October 2026', 'https://leapspace.one/wp-content/uploads/2026/10/LEAP_PUG_4Q26_release-1.pdf']];
 
   /* showType(type, key): run one slide of a kind from SEGMENTS (40-segments.js) now; its key when it found one */
-  function showType(type, key) { const entry = SEGMENTS.find(s => s[0] === type); if (!entry) return null; for (let i = 0; i < 300; i++) { const b = entry[2](); if (b && (!key || b.key === key)) { b.type = type; resetScene(); lobby.hist.push(b); lobby.pos = lobby.hist.length - 1; runSegment(b); return b.key; } } return null; }
+  function showType(type, key) { const entry = SEGMENTS.find(s => s[0] === type); if (!entry) return null; for (let i = 0; i < 300; i++) { const b = entry[2](); if (b && (!key || b.key === key)) { b.type = type; if (!lobby.round) { lobby.round = buildRound(); lobby.roundI = 0; } b.roundN = Math.max(1, lobby.roundI); b.roundLen = lobby.round.length; resetScene(); lobby.hist.push(b); lobby.pos = lobby.hist.length - 1; runSegment(b); return b.key; } } return null; }
   // the opening title card of the show, then the first slide (as the show began before the shell)
   function titleCard() { const intro = $('#intro'); intro.hidden = false; requestAnimationFrame(() => intro.classList.add('in')); X.titleT = setTimeout(() => { X.titleT = null; intro.classList.remove('in'); setTimeout(() => { intro.hidden = true; }, 1300); if (APP.mode === 'show') nextSegment(); }, 5200); }
   // after the explorer or the tour has put the show back (exitExplore and exitCinema run nextSegment), its new slide starts fresh
