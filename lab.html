@@ -212,7 +212,7 @@ figure.has-il.wide { grid-template-columns: 1fr; } figure.has-il.wide .illus { a
       <div class="st-pick" id="standPick" hidden></div>
       <div class="st-bar"><div class="seg" id="standView" role="group" aria-label="view"><button data-v="whole" aria-pressed="true">Assembled</button><button data-v="cut" aria-pressed="false">Cutaway</button><button data-v="exploded" aria-pressed="false">Exploded</button></div><button class="one" id="standFire" aria-pressed="false">Hot fire</button><button class="one" id="standReset">Reset view</button><span class="hint">the vehicle follows the sliders: class, thrust, expansion, cycle and propellant</span></div>
     </div>
-    <div class="src"><span class="k">What this is</span>the vehicle of the chosen class built around the engine you designed, held down on an illustrative desert test stand after the pads at Mojave and LEAP's own test site east of Denver: flame trench and deflector, thrust frame and load cells, a service tower with umbilical arms, the cable runs to the junction box, propellant from a LOX dewar and a fuel tank, a gas-bottle rack, floodlights and a camera. Cutaway shows the propellant in the tanks and the bell's contour; Exploded lifts the parts apart along the axis. Proportions are representative, not LEAP design data.</div>
+    <div class="src"><span class="k">What this is</span>the vehicle of the chosen class built around the engine you designed, held down on an illustrative desert test stand after the pads at Mojave and LEAP's own test site east of Denver: flame trench and deflector, thrust frame and load cells, a service tower with umbilical arms, the cable runs to the junction box, propellant from a LOX dewar and a fuel tank, a gas-bottle rack, floodlights and a camera. Cutaway shows the propellant in the tanks and the bell's contour; Exploded lifts the parts apart along the axis. Proportions are representative, not LEAP design data. <span id="standCredit"></span></div>
   </section>
 <section class="panel" id="flightPanel">
     <h2>Your vehicle, flown</h2>
@@ -1052,6 +1052,7 @@ const K3 = (() => {
     // gives a photograph parallax on its own ground; a scene with a real 3D ground plane asks for a far sphere so the
     // painted horizon stays at eye level instead of slipping behind the plane
     st.backdropGeom = (h, r) => { bkMat.uniforms.uH.value = h; bkMat.uniforms.uR.value = r; };
+    st.ownGround = false;   // true when the model brings its own ground (a pad on sand): the kit's shadow sheet stays hidden, so the two never fight at the same height
     st.setBackdrop = (sp) => { st.backdrop = sp || null;
       if (!sp) { bkMesh.visible = false; scene.environment = studioEnv; key.color.setHex(0xfff0dc); key.intensity = 1.05; rim.intensity = 1.1; hemi.intensity = 0.2; hemi.groundColor.setHex(0x16110c); renderer.toneMappingExposure = 1; KEYDIR.set(4, 7, 5).normalize(); if (st.model) place(); return; }
       const apply = (e) => { if (st.backdrop !== sp) return; const L = sp.light || {}; bkMat.uniforms.map.value = e.tex; bkMat.uniforms.uGain.value = L.gain || 1; bkMesh.visible = true; scene.environment = e.env;
@@ -1160,7 +1161,7 @@ const K3 = (() => {
         // rotors turn slowly at rest and fast when firing: rate x (0.15 + fire) radians per second, about y by default
         for (const s of m.spin) s.obj.rotation[s.axis || 'y'] += dt * s.rate * (0.15 + st.fire);
       } else { figure.visible = false; }
-      ground.visible = !!m; shadow.visible = !!m && !bkMesh.visible; floor.visible = !bkMesh.visible; if (!m) stand.visible = false;
+      ground.visible = !!m && !st.ownGround; shadow.visible = !!m && !bkMesh.visible && !st.ownGround; floor.visible = !bkMesh.visible; if (!m) stand.visible = false;
       // Ease the rig toward its target, then put the camera on a sphere of radius d around the look-at point:
       //     x = d sin(ph) sin(th)     y = d cos(ph)     z = d sin(ph) cos(th)
       // d itself eases toward fitDist(), which is what keeps the model fitted while it explodes, fires or the window
@@ -1243,7 +1244,7 @@ const K3 = (() => {
    ------------------------------------------------------------------------------------------------------------------ */
 const ROCKET3D = (() => {
   const T = K3.T, V3 = K3.V3, PI = Math.PI, { shell, lathe, nozzleProfile, offset, pipe, cyl, box, torus, sphere, between, bolts, extrude, flame, Model, mat } = K3;
-  const X = { st: null, model: null, view: 'whole', fire: false, key: '', timer: 0, raf: 0, last: 0, on: true, sel: null, logo: null, stands: {} };
+  const X = { st: null, model: null, view: 'whole', fire: false, key: '', timer: 0, raf: 0, last: 0, on: true, sel: null, logo: null, stands: {}, scene: null, gmaps: null };
   const $ = (s) => document.querySelector(s);
   // the vehicle classes: radius and length in meters, after LEAP's published sizes (Bighorn 16 m x 1.22 m) and the
   // lab's own descriptions of the other two; fins, a kick stage and a parachute bay where the class calls for them
@@ -1408,8 +1409,13 @@ const ROCKET3D = (() => {
     const { R, L, H0, yB, yI1, yA1, top } = dim, G = new T.Group(), M = (n, o) => mat(n, o);
     const add = (geo, m, pos, rot, scl) => { const x = new T.Mesh(geo, typeof m === 'string' ? M(m) : m); if (pos) x.position.set(pos[0], pos[1], pos[2]); if (rot) x.rotation.set(rot[0], rot[1], rot[2]); if (scl) x.scale.set(scl[0], scl[1], scl[2]); x.castShadow = x.receiveShadow = true; G.add(x); return x; };
     const red = M('standRed'), steel = M('steel'), grey = M('grey'), dark = M('gunmetal'), rubber = M('rubber'), white = M('white'), conc = M('concrete'), rust = M('gunmetal', { color: 0x6e4a3a, roughness: 0.8 });
-    // the sand, the pad and the trench with its deflector
-    const sand = new T.Mesh(new T.PlaneGeometry(2400, 2400), new T.MeshStandardMaterial({ map: sandTexture(), roughness: 1, metalness: 0, color: 0xffffff })); sand.rotation.x = -PI / 2; sand.position.y = -0.02; sand.receiveShadow = true; G.add(sand);
+    // the ground: a disc of photographed desert gravel (img/scene/ground-*.jpg, tiled every few meters, with its normal
+    // and roughness maps) that reaches the horizon, so none of the photograph's own foreground shows (it was taken
+    // from eye height; this camera is far higher). Fog toward the photograph's horizon color joins the two. Until the
+    // scene has loaded, painted sand.
+    const sandMat = X.gmaps ? groundMat() : new T.MeshStandardMaterial({ map: sandTexture(), roughness: 1, metalness: 0, color: 0xffffff });
+    const sandGeo = new T.CircleGeometry(GR, 128); sandGeo.setAttribute('uv2', sandGeo.attributes.uv);
+    const sand = new T.Mesh(sandGeo, sandMat); sand.rotation.x = -PI / 2; sand.position.y = -0.02; sand.receiveShadow = true; G.add(sand);
     const pw = 14 * R; add(box(pw, 0.36, pw * 1.3), conc, [0, -0.18, 0]); add(box(pw * 0.42, 0.9, pw * 0.3), M('black'), [0, -0.45, 0]); add(box(pw * 0.42, 0.06, pw * 0.3), rust, [0, -0.1, -pw * 0.03], [0.62, 0, 0]);
     for (const sd of [1, -1]) add(box(pw * 0.03, 0.25, pw * 0.32), conc, [sd * pw * 0.22, 0.12, 0]);
     // the thrust frame: four legs, braces, a hold-down ring at the engine bay, load cells under its arms
@@ -1449,22 +1455,36 @@ const ROCKET3D = (() => {
     let k = 31; const rnd = () => { k = (k * 1103515245 + 12345) % 2147483648; return k / 2147483648; };
     for (let i = 0; i < 14; i++) { const a = rnd() * 2 * PI, dd = pw * (0.75 + rnd() * 1.6), s = R * (0.25 + rnd() * 0.6); add(sphere(s), M('concrete', { color: 0x8f7a5c }), [Math.cos(a) * dd, s * 0.25, Math.sin(a) * dd], null, [1, 0.55, 1]); }
     for (let i = 0; i < 60; i++) { const a = rnd() * 2 * PI, dd = pw * (0.72 + rnd() * 2.2), s = R * (0.18 + rnd() * 0.3); add(sphere(s, 0, PI / 2), M('rubber', { color: 0x46502f, roughness: 1 }), [Math.cos(a) * dd, 0, Math.sin(a) * dd], null, [1, 0.6, 1]); }
-    // the landscape itself: buttes and a dry lakebed out on the plain, so turning the view shows depth. A butte is a
-    // lathe of a roughened profile (steep cap over a talus skirt), squashed off-round and turned, in sandstone red
-    const butte = (dist, ang, h, flatR, sq, seed) => { k = seed; const rad = flatR * 1.22 + 0.6 * h * 1.6, pts = [[1e-4, 0]]; for (let i = 0; i <= 16; i++) { const t = i / 16, tal = t < 0.6, rr = tal ? rad + (flatR * 1.22 - rad) * (t / 0.6) : flatR * (1.22 - 0.22 * (t - 0.6) / 0.4); pts.push([rr * (1 + (rnd() - 0.5) * (tal ? 0.06 : 0.1)), h * t]); } pts.push([flatR * 0.7, h * 1.005], [1e-4, h * 1.005]);
-      const geo = lathe(pts, 40), pos = geo.attributes.position; for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), a = Math.atan2(pos.getZ(i), pos.getX(i)), rip = 1 + (y > h * 0.58 ? 0.05 : 0.02) * Math.sin(a * 7 + seed) + 0.03 * Math.sin(a * 13 + y * 0.3); pos.setX(i, pos.getX(i) * rip); pos.setZ(i, pos.getZ(i) * rip); } geo.computeVertexNormals();
-      add(geo, M('concrete', { color: 0x9a6246, roughness: 1 }), [Math.cos(ang) * dist, -0.01, Math.sin(ang) * dist], [0, rnd() * PI, 0], [1, 1, sq]); };
-    butte(380, 0.6, 46, 40, 0.7, 3); butte(520, 1.4, 70, 60, 0.8, 5); butte(420, 3.6, 34, 44, 0.6, 8); butte(600, 4.9, 64, 90, 0.75, 13); butte(450, 5.6, 24, 22, 0.9, 21); butte(560, 2.6, 42, 48, 0.65, 34); butte(700, 0.1, 80, 120, 0.7, 41);
-    const lake = add(new T.CircleGeometry(70, 48), new T.MeshStandardMaterial({ color: 0xe8dcc4, roughness: 1, metalness: 0, transparent: true, opacity: 0.4, depthWrite: false }), [Math.cos(2.5) * 240, 0.012, Math.sin(2.5) * 240], [-PI / 2, 0, 0]); lake.scale.set(1, 0.5, 1); lake.castShadow = false; lake.material.userData.base = { color: 0xe8dcc4, metalness: 0, roughness: 1, opacity: 0.4, transparent: true };
     return G;
   }
 
   /* ---------- the stage, the loop and the controls ---------- */
+  // groundMat(): the photographed ground. The maps tile every scene.ground.tile meters; the roughness and ambient
+  // occlusion come from the packed "arm" map (red occlusion, green roughness, blue metal). A small shader addition
+  // samples the color map a second time at one thirty-seventh of the scale and blends it in, so the tiling has no
+  // visible repeat across a disc kilometers wide.
+  const GR = 2600;   // the ground disc's radius in meters; the camera's far plane is set beyond it
+  function groundMat() {
+    const g = X.gmaps, tint = 0xcfc6b2, mt = new T.MeshStandardMaterial({ map: g.diff, normalMap: g.nor, normalScale: new T.Vector2(0.8, 0.8), roughnessMap: g.arm, metalnessMap: g.arm, aoMap: g.arm, aoMapIntensity: 0.6, roughness: 1, metalness: 1, color: tint });
+    mt.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'vec4 texelColor = texture2D(map, vUv); vec4 macro = texture2D(map, vUv * 0.027); texelColor.rgb *= mix(vec3(1.0), macro.rgb * 1.75, 0.55); texelColor = mapTexelToLinear(texelColor); diffuseColor *= texelColor;'); };
+    mt.userData.base = { color: tint, metalness: 1, roughness: 1, opacity: 1, transparent: false }; return mt;
+  }
+  // loadScene(st): the real surround (img/scene/scene.json, written by build/fetch_scene.py): the photograph becomes
+  // the backdrop and its sun lights the stand; the ground maps load and the stand is rebuilt on them. Without the
+  // file (or offline), the painted desert stays.
+  function loadScene(st) {
+    fetch('img/scene/scene.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j || !j.file) return; X.scene = j;
+      st.setBackdrop({ key: 'desert-photo', file: j.file, sun: j.sun, light: j.light }); st.camera.far = GR * 2.5; st.camera.updateProjectionMatrix(); if (j.horizon) st.scene.fog = new T.Fog(new T.Color(j.horizon), 150, GR * 0.9);
+      const L = new T.TextureLoader(), aniso = st.renderer.capabilities.getMaxAnisotropy(), g = j.ground || {}, rep = 2 * GR / (g.tile || 2.48), maps = {}, want = ['diff', 'nor', 'arm']; let left = want.length;
+      for (const k of want) L.load(g[k], (t) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = aniso; if (k === 'diff') t.encoding = T.sRGBEncoding; maps[k] = t; if (--left === 0) { X.gmaps = maps; for (const s in X.stands) { X.stands[s].traverse(o => { if (o.geometry) o.geometry.dispose(); }); } X.stands = {}; X.key = ''; if (X.last_d) sync(X.last_d, X.last_r); } });
+      const c = j.credit || {}, el = $('#standCredit'); if (el) { const parts = Object.values(c).filter(x => x && x.name).map(x => `<a href="${x.page}" target="_blank" rel="noopener">${x.name}</a>${x.authors ? ' by ' + x.authors : ''}`); el.innerHTML = parts.length ? 'surround photograph and ground: ' + parts.join(', ') + ' (Poly Haven, CC0)' : ''; }
+    }).catch(() => {});
+  }
   function init() {
     const canvas = $('#stand3d'), wrap = $('#standWrap'); if (!canvas || !wrap || X.st) return;
     let st; try { st = K3.createStage(canvas); } catch (e) { wrap.classList.add('nogl'); return; }
     X.st = st; st.pad = 1.14; st.spin = 0.09;
-    st.backdropGeom(0, 4000); st.setBackdrop({ key: 'desert', tex: desertTexture(), sun: SUN, light: { color: 0xfff1dc, sun: 1.65, fill: 1.15, exposure: 0.92, gain: 1 } });
+    st.ownGround = true; st.backdropGeom(0, 4000); st.setBackdrop({ key: 'desert', tex: desertTexture(), sun: SUN, light: { color: 0xfff1dc, sun: 1.65, fill: 1.15, exposure: 0.92, gain: 1 } }); loadScene(st);
     new T.TextureLoader().load('img/leap-logo.png', (t) => { t.encoding = T.sRGBEncoding; t.anisotropy = 8; X.logo = t; X.key = ''; if (X.last_d) sync(X.last_d, X.last_r); });
     const size = () => { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; st.resize(w, h); st.setFrame(0, 0, w, h); }; size(); new ResizeObserver(size).observe(wrap);
     st.attach(canvas, (e) => { const b = canvas.getBoundingClientRect(), p = st.pick(e.clientX - b.left, e.clientY - b.top); select(p); });

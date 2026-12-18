@@ -1,0 +1,36 @@
+{
+ "file": "scene/desert.jpg",
+ "sun": [
+  -0.0311,
+  0.9729,
+  -0.229
+ ],
+ "light": {
+  "gain": 1.0,
+  "exposure": 0.86,
+  "sun": 2.2,
+  "color": 16774370,
+  "fill": 0.9
+ },
+ "horizon": "#382d20",
+ "ground": {
+  "diff": "img/scene/ground-diff.jpg",
+  "nor": "img/scene/ground-nor.jpg",
+  "arm": "img/scene/ground-arm.jpg",
+  "tile": 2.48
+ },
+ "credit": {
+  "nowhere_road": {
+   "name": "Nowhere Road",
+   "authors": "Dario Barresi, Jarod Guest",
+   "page": "https://polyhaven.com/a/nowhere_road"
+  },
+  "gravelly_sand": {
+   "name": "Gravelly Sand",
+   "authors": "Dario Barresi",
+   "page": "https://polyhaven.com/a/gravelly_sand"
+  }
+ },
+ "license": "CC0 (public domain), Poly Haven",
+ "note": "Chosen for the look of the Jornada del Muerto around Spaceport America: flat gravel and scrub with low ranges on the horizon."
+}
